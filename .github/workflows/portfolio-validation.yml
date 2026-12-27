@@ -9,7 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install locked monorepo workspaces
+        run: npm ci
+
   validate:
+    needs: install
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -19,18 +31,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Validate package metadata
-        working-directory: ${{ matrix.project }}
-        run: |
-          test -f package.json
-          node -e "const p=require('./package.json'); if (!p.name) process.exit(1)"
-      - name: Install dependencies
-        working-directory: ${{ matrix.project }}
+          node-version: "22"
+          cache: npm
+      - name: Install locked monorepo workspaces
         run: npm ci
-      - name: Run available tests and build
-        working-directory: ${{ matrix.project }}
-        run: |
-          node -e "const p=require('./package.json'); console.log(JSON.stringify(p.scripts || {}));"
-          npm test --if-present
-          npm run build --if-present
+      - name: Run workspace tests
+        run: npm --workspace=@socialincome/${{ matrix.project }} test --if-present
+      - name: Build workspace
+        run: npm --workspace=@socialincome/${{ matrix.project }} run build --if-present
