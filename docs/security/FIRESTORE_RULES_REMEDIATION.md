@@ -63,10 +63,7 @@ the app's intended write paths.
 - PostFinance SFTP host-key pinning and file hash/integrity verification
   remain outstanding. Add a trusted host-key fingerprint and fail closed
   on mismatch before production use.
-- The CAMT XML parser still needs a strict file-size limit and
-  parser-error handling. The structured creditor reference is
-  length-checked, but its check-digit algorithm is not independently
-  verified.
+- The CAMT XML parser now rejects empty files, inputs above 10 MiB, DTD/entity declarations, parser diagnostics, and unexpected root namespaces. Unit tests were added for valid, malformed, oversized, DTD/entity, and wrong-namespace fixtures; they are **not yet executed on this exact head**. This does not replace a pinned, maintained XML dependency audit or parser fuzzing. The structured creditor reference is length-checked, but its check-digit algorithm is not independently verified.
 - Raw bank transaction XML is stored in Firestore. Restrict access and
   define retention/redaction; document-level idempotency still needs
   file/provider reconciliation and recovery testing.
