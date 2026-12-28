@@ -22,7 +22,9 @@ export async function OpenIssues({ lang }: DefaultParams) {
 	const linkText = issuesMeta.link;
 	const filterText = issuesMeta.filter;
 
-	const { issues, labels } = await getIssuesData();
+	const issuesData = await getIssuesData();
+	const issues = issuesData?.issues ?? [];
+	const labels = issuesData?.labels ?? [];
 
 	return (
 		<IssueClient

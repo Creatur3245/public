@@ -7,7 +7,7 @@ import { getStarCount } from '../(components)/get-stars';
 
 type OverviewProp = {
 	title: string;
-	total: number;
+	total: number | null;
 	time: string;
 };
 
@@ -30,7 +30,7 @@ export function OverviewCard({ title, total, time }: OverviewProp) {
 				{/* Number on the left */}
 				<div className="flex-shrink-0">
 					<Typography as="span" size="5xl" weight="medium">
-						{total}
+						{total ?? '—'}
 					</Typography>
 				</div>
 
@@ -71,6 +71,8 @@ export async function Overview({ lang }: DefaultParams) {
 	const { totalStars, newStars } = await getStarCount();
 	const { newCommits, totalCommits } = await getCommits();
 	const { forks, commits, stars }: Overview = translator.t('overview');
+	const recentLabel = (value: number | null) =>
+		value === null ? '—' : (value > 0 ? '+' : '') + value + ' last month';
 
 	return (
 		<section>
@@ -78,17 +80,17 @@ export async function Overview({ lang }: DefaultParams) {
 				<OverviewCard
 					title={commits.title}
 					total={totalCommits}
-					time={newCommits > 0 ? `+${newCommits} last month` : `${newCommits} last month`}
+					time={recentLabel(newCommits)}
 				/>
 				<OverviewCard
 					title={stars.title}
 					total={totalStars}
-					time={newStars > 0 ? `+${newStars} last month` : `${newStars} last month`}
+					time={recentLabel(newStars)}
 				/>
 				<OverviewCard
 					title={forks.title}
 					total={totalForks}
-					time={newForks > 0 ? `+${newForks} last month` : `${newForks} last month`}
+					time={recentLabel(newForks)}
 				/>
 			</div>
 		</section>

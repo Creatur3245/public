@@ -17,7 +17,7 @@ export async function OpenSourceContributors({ lang }: DefaultParams) {
 	const heading = metadata.heading;
 
 	const contributors = await getContributors();
-	const totalContributors = contributors.length;
+	const totalContributors = contributors?.length ?? null;
 
 	return (
 		<OpenSourceContributorsClient contributors={contributors} heading={heading} totalContributors={totalContributors} />

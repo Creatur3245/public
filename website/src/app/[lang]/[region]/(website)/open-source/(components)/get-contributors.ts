@@ -1,4 +1,4 @@
-import { fetchData } from './fetch-data';
+import { fetchData, isGitHubApiUnavailable } from './fetch-data';
 
 const owner = 'socialincome-san';
 const repo = 'public';
@@ -17,26 +17,25 @@ interface GitHubContributor {
 	contributions: number;
 }
 
-export async function getContributors() {
-	const url = `https://api.github.com/repos/${owner}/${repo}/contributors`;
-	const contributorsRes = await fetchData(owner, repo, url);
-	const contributors = await contributorsRes.json();
-
-	if (Object.keys(contributors).length === 0) {
-		console.warn('No contributor data available. The API returned an empty object.');
-		return [];
+export async function getContributors(): Promise<Contributor[] | null> {
+	try {
+		const url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contributors';
+		const response = await fetchData(owner, repo, url);
+		const contributors: GitHubContributor[] = await response.json();
+		if (!Array.isArray(contributors)) throw new Error('Expected contributors to be an array.');
+		return contributors
+			.map((contributor) => ({
+				id: contributor.id,
+				name: contributor.login,
+				commits: contributor.contributions,
+				avatarUrl: contributor.avatar_url,
+			}))
+			.sort((a, b) => b.commits - a.commits);
+	} catch (error) {
+		if (isGitHubApiUnavailable(error)) {
+			console.warn('GitHub contributor metrics unavailable:', error.message);
+			return null;
+		}
+		throw error;
 	}
-
-	if (!Array.isArray(contributors)) {
-		throw new Error('Expected contributors to be an array, but received a different format.');
-	}
-
-	return contributors
-		.map((contributor: GitHubContributor) => ({
-			id: contributor.id,
-			name: contributor.login,
-			commits: contributor.contributions,
-			avatarUrl: contributor.avatar_url,
-		}))
-		.sort((a: Contributor, b: Contributor) => b.commits - a.commits);
 }
