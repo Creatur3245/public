@@ -15,11 +15,13 @@ import { Currency } from '../../../shared/src/types/currency';
 import { User, USER_FIRESTORE_PATH } from '../../../shared/src/types/user';
 import {
 	POSTFINANCE_FTP_HOST,
+	POSTFINANCE_FTP_HOST_KEY_SHA256,
 	POSTFINANCE_FTP_PORT,
 	POSTFINANCE_FTP_RSA_PRIVATE_KEY_BASE64,
 	POSTFINANCE_FTP_USER,
 } from '../config';
 import { parsePostfinanceAmount } from './postfinance-amount';
+import { createPostfinanceHostVerifier } from './postfinance-sftp-security';
 import { assertPostfinanceXmlSize, parsePostfinanceXml } from './postfinance-xml';
 
 export class PostfinancePaymentsFileHandler {
@@ -41,8 +43,11 @@ export class PostfinancePaymentsFileHandler {
 		const sftp = new SFTPClient();
 		const bucket = this.storageAdmin.storage.bucket(this.bucketName);
 		const files = (await bucket.getFiles())[0].map((file) => file.name);
+		const hostVerifier = createPostfinanceHostVerifier(POSTFINANCE_FTP_HOST_KEY_SHA256);
 
 		await sftp.connect({
+			hostHash: 'sha256',
+			hostVerifier,
 			host: POSTFINANCE_FTP_HOST,
 			port: Number(POSTFINANCE_FTP_PORT),
 			username: POSTFINANCE_FTP_USER,
