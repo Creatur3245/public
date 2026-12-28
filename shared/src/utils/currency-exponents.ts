@@ -12,184 +12,184 @@ export const ISO4217_SOURCE =
 type CurrencyMeta = { exponent: number | null; isFund: boolean };
 
 const CURRENCY_META: Readonly<Record<string, CurrencyMeta>> = {
-	AED: { exponent: 2, isFund: False },
-	AFN: { exponent: 2, isFund: False },
-	ALL: { exponent: 2, isFund: False },
-	AMD: { exponent: 2, isFund: False },
-	AOA: { exponent: 2, isFund: False },
-	ARS: { exponent: 2, isFund: False },
-	AUD: { exponent: 2, isFund: False },
-	AWG: { exponent: 2, isFund: False },
-	AZN: { exponent: 2, isFund: False },
-	BAM: { exponent: 2, isFund: False },
-	BBD: { exponent: 2, isFund: False },
-	BDT: { exponent: 2, isFund: False },
-	BHD: { exponent: 3, isFund: False },
-	BIF: { exponent: 0, isFund: False },
-	BMD: { exponent: 2, isFund: False },
-	BND: { exponent: 2, isFund: False },
-	BOB: { exponent: 2, isFund: False },
-	BOV: { exponent: 2, isFund: True },
-	BRL: { exponent: 2, isFund: False },
-	BSD: { exponent: 2, isFund: False },
-	BTN: { exponent: 2, isFund: False },
-	BWP: { exponent: 2, isFund: False },
-	BYN: { exponent: 2, isFund: False },
-	BZD: { exponent: 2, isFund: False },
-	CAD: { exponent: 2, isFund: False },
-	CDF: { exponent: 2, isFund: False },
-	CHE: { exponent: 2, isFund: True },
-	CHF: { exponent: 2, isFund: False },
-	CHW: { exponent: 2, isFund: True },
-	CLF: { exponent: 4, isFund: True },
-	CLP: { exponent: 0, isFund: False },
-	CNY: { exponent: 2, isFund: False },
-	COP: { exponent: 2, isFund: False },
-	COU: { exponent: 2, isFund: True },
-	CRC: { exponent: 2, isFund: False },
-	CUP: { exponent: 2, isFund: False },
-	CVE: { exponent: 2, isFund: False },
-	CZK: { exponent: 2, isFund: False },
-	DJF: { exponent: 0, isFund: False },
-	DKK: { exponent: 2, isFund: False },
-	DOP: { exponent: 2, isFund: False },
-	DZD: { exponent: 2, isFund: False },
-	EGP: { exponent: 2, isFund: False },
-	ERN: { exponent: 2, isFund: False },
-	ETB: { exponent: 2, isFund: False },
-	EUR: { exponent: 2, isFund: False },
-	FJD: { exponent: 2, isFund: False },
-	FKP: { exponent: 2, isFund: False },
-	GBP: { exponent: 2, isFund: False },
-	GEL: { exponent: 2, isFund: False },
-	GHS: { exponent: 2, isFund: False },
-	GIP: { exponent: 2, isFund: False },
-	GMD: { exponent: 2, isFund: False },
-	GNF: { exponent: 0, isFund: False },
-	GTQ: { exponent: 2, isFund: False },
-	GYD: { exponent: 2, isFund: False },
-	HKD: { exponent: 2, isFund: False },
-	HNL: { exponent: 2, isFund: False },
-	HTG: { exponent: 2, isFund: False },
-	HUF: { exponent: 2, isFund: False },
-	IDR: { exponent: 2, isFund: False },
-	ILS: { exponent: 2, isFund: False },
-	INR: { exponent: 2, isFund: False },
-	IQD: { exponent: 3, isFund: False },
-	IRR: { exponent: 2, isFund: False },
-	ISK: { exponent: 0, isFund: False },
-	JMD: { exponent: 2, isFund: False },
-	JOD: { exponent: 3, isFund: False },
-	JPY: { exponent: 0, isFund: False },
-	KES: { exponent: 2, isFund: False },
-	KGS: { exponent: 2, isFund: False },
-	KHR: { exponent: 2, isFund: False },
-	KMF: { exponent: 0, isFund: False },
-	KPW: { exponent: 2, isFund: False },
-	KRW: { exponent: 0, isFund: False },
-	KWD: { exponent: 3, isFund: False },
-	KYD: { exponent: 2, isFund: False },
-	KZT: { exponent: 2, isFund: False },
-	LAK: { exponent: 2, isFund: False },
-	LBP: { exponent: 2, isFund: False },
-	LKR: { exponent: 2, isFund: False },
-	LRD: { exponent: 2, isFund: False },
-	LSL: { exponent: 2, isFund: False },
-	LYD: { exponent: 3, isFund: False },
-	MAD: { exponent: 2, isFund: False },
-	MDL: { exponent: 2, isFund: False },
-	MGA: { exponent: 2, isFund: False },
-	MKD: { exponent: 2, isFund: False },
-	MMK: { exponent: 2, isFund: False },
-	MNT: { exponent: 2, isFund: False },
-	MOP: { exponent: 2, isFund: False },
-	MRU: { exponent: 2, isFund: False },
-	MUR: { exponent: 2, isFund: False },
-	MVR: { exponent: 2, isFund: False },
-	MWK: { exponent: 2, isFund: False },
-	MXN: { exponent: 2, isFund: False },
-	MXV: { exponent: 2, isFund: True },
-	MYR: { exponent: 2, isFund: False },
-	MZN: { exponent: 2, isFund: False },
-	NAD: { exponent: 2, isFund: False },
-	NGN: { exponent: 2, isFund: False },
-	NIO: { exponent: 2, isFund: False },
-	NOK: { exponent: 2, isFund: False },
-	NPR: { exponent: 2, isFund: False },
-	NZD: { exponent: 2, isFund: False },
-	OMR: { exponent: 3, isFund: False },
-	PAB: { exponent: 2, isFund: False },
-	PEN: { exponent: 2, isFund: False },
-	PGK: { exponent: 2, isFund: False },
-	PHP: { exponent: 2, isFund: False },
-	PKR: { exponent: 2, isFund: False },
-	PLN: { exponent: 2, isFund: False },
-	PYG: { exponent: 0, isFund: False },
-	QAR: { exponent: 2, isFund: False },
-	RON: { exponent: 2, isFund: False },
-	RSD: { exponent: 2, isFund: False },
-	RUB: { exponent: 2, isFund: False },
-	RWF: { exponent: 0, isFund: False },
-	SAR: { exponent: 2, isFund: False },
-	SBD: { exponent: 2, isFund: False },
-	SCR: { exponent: 2, isFund: False },
-	SDG: { exponent: 2, isFund: False },
-	SEK: { exponent: 2, isFund: False },
-	SGD: { exponent: 2, isFund: False },
-	SHP: { exponent: 2, isFund: False },
-	SLE: { exponent: 2, isFund: False },
-	SOS: { exponent: 2, isFund: False },
-	SRD: { exponent: 2, isFund: False },
-	SSP: { exponent: 2, isFund: False },
-	STN: { exponent: 2, isFund: False },
-	SVC: { exponent: 2, isFund: False },
-	SYP: { exponent: 2, isFund: False },
-	SZL: { exponent: 2, isFund: False },
-	THB: { exponent: 2, isFund: False },
-	TJS: { exponent: 2, isFund: False },
-	TMT: { exponent: 2, isFund: False },
-	TND: { exponent: 3, isFund: False },
-	TOP: { exponent: 2, isFund: False },
-	TRY: { exponent: 2, isFund: False },
-	TTD: { exponent: 2, isFund: False },
-	TWD: { exponent: 2, isFund: False },
-	TZS: { exponent: 2, isFund: False },
-	UAH: { exponent: 2, isFund: False },
-	UGX: { exponent: 0, isFund: False },
-	USD: { exponent: 2, isFund: False },
-	USN: { exponent: 2, isFund: True },
-	UYI: { exponent: 0, isFund: True },
-	UYU: { exponent: 2, isFund: False },
-	UYW: { exponent: 4, isFund: True },
-	UZS: { exponent: 2, isFund: False },
-	VED: { exponent: 2, isFund: False },
-	VES: { exponent: 2, isFund: False },
-	VND: { exponent: 0, isFund: False },
-	VUV: { exponent: 0, isFund: False },
-	WST: { exponent: 2, isFund: False },
-	XAD: { exponent: 2, isFund: True },
-	XAF: { exponent: 0, isFund: False },
-	XAG: { exponent: null, isFund: False },
-	XAU: { exponent: null, isFund: False },
-	XBA: { exponent: null, isFund: False },
-	XBB: { exponent: null, isFund: False },
-	XBC: { exponent: null, isFund: False },
-	XBD: { exponent: null, isFund: False },
-	XCD: { exponent: 2, isFund: False },
-	XCG: { exponent: 2, isFund: False },
-	XDR: { exponent: null, isFund: False },
-	XOF: { exponent: 0, isFund: False },
-	XPD: { exponent: null, isFund: False },
-	XPF: { exponent: 0, isFund: False },
-	XPT: { exponent: null, isFund: False },
-	XSU: { exponent: null, isFund: False },
-	XTS: { exponent: null, isFund: False },
-	XUA: { exponent: null, isFund: False },
-	XXX: { exponent: null, isFund: False },
-	YER: { exponent: 2, isFund: False },
-	ZAR: { exponent: 2, isFund: False },
-	ZMW: { exponent: 2, isFund: False },
-	ZWG: { exponent: 2, isFund: False }
+	AED: { exponent: 2, isFund: false },
+	AFN: { exponent: 2, isFund: false },
+	ALL: { exponent: 2, isFund: false },
+	AMD: { exponent: 2, isFund: false },
+	AOA: { exponent: 2, isFund: false },
+	ARS: { exponent: 2, isFund: false },
+	AUD: { exponent: 2, isFund: false },
+	AWG: { exponent: 2, isFund: false },
+	AZN: { exponent: 2, isFund: false },
+	BAM: { exponent: 2, isFund: false },
+	BBD: { exponent: 2, isFund: false },
+	BDT: { exponent: 2, isFund: false },
+	BHD: { exponent: 3, isFund: false },
+	BIF: { exponent: 0, isFund: false },
+	BMD: { exponent: 2, isFund: false },
+	BND: { exponent: 2, isFund: false },
+	BOB: { exponent: 2, isFund: false },
+	BOV: { exponent: 2, isFund: true },
+	BRL: { exponent: 2, isFund: false },
+	BSD: { exponent: 2, isFund: false },
+	BTN: { exponent: 2, isFund: false },
+	BWP: { exponent: 2, isFund: false },
+	BYN: { exponent: 2, isFund: false },
+	BZD: { exponent: 2, isFund: false },
+	CAD: { exponent: 2, isFund: false },
+	CDF: { exponent: 2, isFund: false },
+	CHE: { exponent: 2, isFund: true },
+	CHF: { exponent: 2, isFund: false },
+	CHW: { exponent: 2, isFund: true },
+	CLF: { exponent: 4, isFund: true },
+	CLP: { exponent: 0, isFund: false },
+	CNY: { exponent: 2, isFund: false },
+	COP: { exponent: 2, isFund: false },
+	COU: { exponent: 2, isFund: true },
+	CRC: { exponent: 2, isFund: false },
+	CUP: { exponent: 2, isFund: false },
+	CVE: { exponent: 2, isFund: false },
+	CZK: { exponent: 2, isFund: false },
+	DJF: { exponent: 0, isFund: false },
+	DKK: { exponent: 2, isFund: false },
+	DOP: { exponent: 2, isFund: false },
+	DZD: { exponent: 2, isFund: false },
+	EGP: { exponent: 2, isFund: false },
+	ERN: { exponent: 2, isFund: false },
+	ETB: { exponent: 2, isFund: false },
+	EUR: { exponent: 2, isFund: false },
+	FJD: { exponent: 2, isFund: false },
+	FKP: { exponent: 2, isFund: false },
+	GBP: { exponent: 2, isFund: false },
+	GEL: { exponent: 2, isFund: false },
+	GHS: { exponent: 2, isFund: false },
+	GIP: { exponent: 2, isFund: false },
+	GMD: { exponent: 2, isFund: false },
+	GNF: { exponent: 0, isFund: false },
+	GTQ: { exponent: 2, isFund: false },
+	GYD: { exponent: 2, isFund: false },
+	HKD: { exponent: 2, isFund: false },
+	HNL: { exponent: 2, isFund: false },
+	HTG: { exponent: 2, isFund: false },
+	HUF: { exponent: 2, isFund: false },
+	IDR: { exponent: 2, isFund: false },
+	ILS: { exponent: 2, isFund: false },
+	INR: { exponent: 2, isFund: false },
+	IQD: { exponent: 3, isFund: false },
+	IRR: { exponent: 2, isFund: false },
+	ISK: { exponent: 0, isFund: false },
+	JMD: { exponent: 2, isFund: false },
+	JOD: { exponent: 3, isFund: false },
+	JPY: { exponent: 0, isFund: false },
+	KES: { exponent: 2, isFund: false },
+	KGS: { exponent: 2, isFund: false },
+	KHR: { exponent: 2, isFund: false },
+	KMF: { exponent: 0, isFund: false },
+	KPW: { exponent: 2, isFund: false },
+	KRW: { exponent: 0, isFund: false },
+	KWD: { exponent: 3, isFund: false },
+	KYD: { exponent: 2, isFund: false },
+	KZT: { exponent: 2, isFund: false },
+	LAK: { exponent: 2, isFund: false },
+	LBP: { exponent: 2, isFund: false },
+	LKR: { exponent: 2, isFund: false },
+	LRD: { exponent: 2, isFund: false },
+	LSL: { exponent: 2, isFund: false },
+	LYD: { exponent: 3, isFund: false },
+	MAD: { exponent: 2, isFund: false },
+	MDL: { exponent: 2, isFund: false },
+	MGA: { exponent: 2, isFund: false },
+	MKD: { exponent: 2, isFund: false },
+	MMK: { exponent: 2, isFund: false },
+	MNT: { exponent: 2, isFund: false },
+	MOP: { exponent: 2, isFund: false },
+	MRU: { exponent: 2, isFund: false },
+	MUR: { exponent: 2, isFund: false },
+	MVR: { exponent: 2, isFund: false },
+	MWK: { exponent: 2, isFund: false },
+	MXN: { exponent: 2, isFund: false },
+	MXV: { exponent: 2, isFund: true },
+	MYR: { exponent: 2, isFund: false },
+	MZN: { exponent: 2, isFund: false },
+	NAD: { exponent: 2, isFund: false },
+	NGN: { exponent: 2, isFund: false },
+	NIO: { exponent: 2, isFund: false },
+	NOK: { exponent: 2, isFund: false },
+	NPR: { exponent: 2, isFund: false },
+	NZD: { exponent: 2, isFund: false },
+	OMR: { exponent: 3, isFund: false },
+	PAB: { exponent: 2, isFund: false },
+	PEN: { exponent: 2, isFund: false },
+	PGK: { exponent: 2, isFund: false },
+	PHP: { exponent: 2, isFund: false },
+	PKR: { exponent: 2, isFund: false },
+	PLN: { exponent: 2, isFund: false },
+	PYG: { exponent: 0, isFund: false },
+	QAR: { exponent: 2, isFund: false },
+	RON: { exponent: 2, isFund: false },
+	RSD: { exponent: 2, isFund: false },
+	RUB: { exponent: 2, isFund: false },
+	RWF: { exponent: 0, isFund: false },
+	SAR: { exponent: 2, isFund: false },
+	SBD: { exponent: 2, isFund: false },
+	SCR: { exponent: 2, isFund: false },
+	SDG: { exponent: 2, isFund: false },
+	SEK: { exponent: 2, isFund: false },
+	SGD: { exponent: 2, isFund: false },
+	SHP: { exponent: 2, isFund: false },
+	SLE: { exponent: 2, isFund: false },
+	SOS: { exponent: 2, isFund: false },
+	SRD: { exponent: 2, isFund: false },
+	SSP: { exponent: 2, isFund: false },
+	STN: { exponent: 2, isFund: false },
+	SVC: { exponent: 2, isFund: false },
+	SYP: { exponent: 2, isFund: false },
+	SZL: { exponent: 2, isFund: false },
+	THB: { exponent: 2, isFund: false },
+	TJS: { exponent: 2, isFund: false },
+	TMT: { exponent: 2, isFund: false },
+	TND: { exponent: 3, isFund: false },
+	TOP: { exponent: 2, isFund: false },
+	TRY: { exponent: 2, isFund: false },
+	TTD: { exponent: 2, isFund: false },
+	TWD: { exponent: 2, isFund: false },
+	TZS: { exponent: 2, isFund: false },
+	UAH: { exponent: 2, isFund: false },
+	UGX: { exponent: 0, isFund: false },
+	USD: { exponent: 2, isFund: false },
+	USN: { exponent: 2, isFund: true },
+	UYI: { exponent: 0, isFund: true },
+	UYU: { exponent: 2, isFund: false },
+	UYW: { exponent: 4, isFund: true },
+	UZS: { exponent: 2, isFund: false },
+	VED: { exponent: 2, isFund: false },
+	VES: { exponent: 2, isFund: false },
+	VND: { exponent: 0, isFund: false },
+	VUV: { exponent: 0, isFund: false },
+	WST: { exponent: 2, isFund: false },
+	XAD: { exponent: 2, isFund: true },
+	XAF: { exponent: 0, isFund: false },
+	XAG: { exponent: null, isFund: false },
+	XAU: { exponent: null, isFund: false },
+	XBA: { exponent: null, isFund: false },
+	XBB: { exponent: null, isFund: false },
+	XBC: { exponent: null, isFund: false },
+	XBD: { exponent: null, isFund: false },
+	XCD: { exponent: 2, isFund: false },
+	XCG: { exponent: 2, isFund: false },
+	XDR: { exponent: null, isFund: false },
+	XOF: { exponent: 0, isFund: false },
+	XPD: { exponent: null, isFund: false },
+	XPF: { exponent: 0, isFund: false },
+	XPT: { exponent: null, isFund: false },
+	XSU: { exponent: null, isFund: false },
+	XTS: { exponent: null, isFund: false },
+	XUA: { exponent: null, isFund: false },
+	XXX: { exponent: null, isFund: false },
+	YER: { exponent: 2, isFund: false },
+	ZAR: { exponent: 2, isFund: false },
+	ZMW: { exponent: 2, isFund: false },
+	ZWG: { exponent: 2, isFund: false }
 };
 
 export function isoMinorUnitExponent(currency: string): number {
@@ -209,27 +209,30 @@ export function currencyExponent(currency: string): number {
   return meta.exponent;
 }
 
-function integerString(value: string | number | bigint): string {
+function integerString(value: string | number): string {
   if (typeof value === "number" && !Number.isSafeInteger(value)) {
     throw new RangeError("Numeric minor-unit amount must be a safe integer; use a string for larger values.");
   }
   const raw = String(value).trim();
-  if (!/^-?\d+$/.test(raw)) throw new TypeError("Minor-unit amount must be an integer string.");
+  if (!/^-?\\d+$/.test(raw)) throw new TypeError("Minor-unit amount must be an integer string.");
   return raw;
 }
 
+function stripLeadingZeros(value: string): string {
+  return value.replace(/^0+(?=\\d)/, "");
+}
+
 /** Convert a provider's integer minor units to exact major-unit decimal text. */
-export function minorUnitsToMajor(amount: string | number | bigint, currency: string): string {
+export function minorUnitsToMajor(amount: string | number, currency: string): string {
   const exponent = currencyExponent(currency);
   const raw = integerString(amount);
-  const minor = BigInt(raw);
-  const sign = minor < 0n ? "-" : "";
-  const absolute = minor < 0n ? -minor : minor;
-  if (exponent === 0) return sign + absolute.toString();
-  const divisor = 10n ** BigInt(exponent);
-  const whole = absolute / divisor;
-  const fraction = (absolute % divisor).toString().padStart(exponent, "0");
-  return `${sign}${whole.toString()}.${fraction}`;
+  if (raw.startsWith("-")) throw new RangeError("Minor-unit amount must be non-negative.");
+  const digits = stripLeadingZeros(raw);
+  if (exponent === 0) return digits;
+  const padded = digits.padStart(exponent + 1, "0");
+  const whole = stripLeadingZeros(padded.slice(0, -exponent));
+  const fraction = padded.slice(-exponent);
+  return `${whole}.${fraction}`;
 }
 
 /** Validate major-unit text without rounding or binary floating-point conversion. */
@@ -237,24 +240,30 @@ export function normalizeMajorAmount(amount: string, currency: string): string {
   const exponent = currencyExponent(currency);
   if (typeof amount !== "string") throw new TypeError("Major-unit amounts must be supplied as decimal strings.");
   const raw = amount.trim();
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
+  const match = /^(-?)(\\d+)(?:\\.(\\d+))?$/.exec(raw);
   if (!match) throw new TypeError("Major-unit amount must be a plain decimal string.");
+  if (match[1] === "-") throw new RangeError("Major-unit amount must be non-negative.");
+  const whole = stripLeadingZeros(match[2]);
   const fraction = match[3] ?? "";
   if (fraction.length > exponent) {
     throw new RangeError(`Amount exceeds the ${exponent}-decimal precision for ${currency.toUpperCase()}.`);
   }
-  if (exponent === 0) return `${match[1]}${match[2]}`;
-  return `${match[1]}${match[2]}.${fraction.padEnd(exponent, "0")}`;
+  if (exponent === 0) return whole;
+  return `${whole}.${fraction.padEnd(exponent, "0")}`;
 }
 
 /** Convert validated major-unit text to exact integer minor units. */
 export function majorToMinorUnits(amount: string, currency: string): string {
   const exponent = currencyExponent(currency);
   const normalized = normalizeMajorAmount(amount, currency);
-  const negative = normalized.startsWith("-");
-  const unsigned = negative ? normalized.slice(1) : normalized;
-  const [whole, fraction = ""] = unsigned.split(".");
-  const digits = whole + fraction.padEnd(exponent, "0");
-  const minor = BigInt(digits || "0");
-  return (negative ? -minor : minor).toString();
+  const [whole, fraction = ""] = normalized.split(".");
+  const digits = stripLeadingZeros(whole + fraction.padEnd(exponent, "0"));
+  return digits;
+}
+
+const ACTUAL_CURRENCY_COUNT = Object.keys(CURRENCY_META).length;
+if (ACTUAL_CURRENCY_COUNT !== ISO4217_ENTRY_COUNT) {
+  throw new Error(
+    `ISO 4217 snapshot count mismatch: expected ${ISO4217_ENTRY_COUNT}, found ${ACTUAL_CURRENCY_COUNT}`,
+  );
 }
