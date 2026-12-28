@@ -14,6 +14,7 @@ import {
 } from '../../../shared/src/types/contribution';
 import { Currency } from '../../../shared/src/types/currency';
 import { User, USER_FIRESTORE_PATH } from '../../../shared/src/types/user';
+import { parsePostfinanceAmount } from './postfinance-amount';
 import {
 	POSTFINANCE_FTP_HOST,
 	POSTFINANCE_FTP_PORT,
@@ -89,19 +90,42 @@ export class PostfinancePaymentsFileHandler {
 				for (let node of nodes) {
 					const transactionId = select('string(//ns:Refs/ns:EndToEndId)', node) as string;
 					const referenceId = select('string(//ns:RmtInf/ns:Strd/ns:CdtrRefInf/ns:Ref)', node) as string;
-					const userReferenceId = parseInt(referenceId.slice(7, 20));
+					const direction = select('string(//ns:CdtDbtInd)', node) as string;
+					if (direction !== 'CRDT') {
+						console.info(`Skipped non-credit PostFinance entry ${transactionId || '<missing-id>'}.`);
+						continue;
+					}
+					if (!/^[A-Za-z0-9._:-]{1,128}$/.test(transactionId)) {
+						throw new Error('PostFinance transaction ID is missing or malformed.');
+					}
+					if (!/^\\d{27}$/.test(referenceId)) {
+						throw new Error('PostFinance creditor reference must be exactly 27 digits.');
+					}
+					const userReferenceId = Number(referenceId.slice(7, 20));
+					if (!Number.isSafeInteger(userReferenceId)) {
+						throw new Error('PostFinance user reference is not a safe integer.');
+					}
 					console.info(
-						`Processing transaction ${transactionId} with reference ${referenceId} for user ${userReferenceId}`,
+						`Processing credit transaction ${transactionId} with reference ${referenceId} for user ${userReferenceId}`,
 					);
 
+					const currency = (select('string(//ns:Amt/@Ccy)', node) as string).toUpperCase();
+					const amountText = select('string(//ns:Amt)', node) as string;
+					const normalized = parsePostfinanceAmount(amountText, currency);
 					const contribution: BankWireContribution = {
 						reference_id: referenceId,
 						transaction_id: transactionId,
-						monthly_interval: parseInt(referenceId.slice(20, 22)),
-						currency: (select('string(//ns:Amt/@Ccy)', node) as string).toUpperCase() as Currency,
-						amount: parseFloat(select('string(//ns:Amt)', node) as string),
-						amount_chf: parseFloat(select('string(//ns:Amt)', node) as string),
+						monthly_interval: Number(referenceId.slice(20, 22)),
+						currency: normalized.currency as Currency,
+						amount: normalized.amountChf,
+						amount_chf: normalized.amountChf,
 						fees_chf: 0,
+						amount_minor_units: normalized.amountMinorUnits,
+						currency_exponent: normalized.currencyExponent,
+						settlement_currency: 'CHF',
+						settlement_amount_minor_units: normalized.amountMinorUnits,
+						settlement_fee_minor_units: '0',
+						settlement_currency_exponent: 2,
 						status: StatusKey.SUCCEEDED,
 						created: toFirebaseAdminTimestamp(DateTime.now()),
 						source: ContributionSourceKey.WIRE_TRANSFER,
@@ -111,11 +135,23 @@ export class PostfinancePaymentsFileHandler {
 					const user = await this.firestoreAdmin.findFirst<User>(USER_FIRESTORE_PATH, (q) =>
 						q.where('payment_reference_id', '==', userReferenceId),
 					);
-
-					if (user) {
-						await user?.ref.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId).set(contribution);
-					} else {
-						await this.firestoreAdmin.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId).set(contribution);
+					const contributionRef = user
+						? user.ref.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId)
+						: this.firestoreAdmin.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId);
+					try {
+						await contributionRef.create(contribution);
+					} catch (error) {
+						const code = (error as { code?: unknown })?.code;
+						if (code !== 6 && code !== '6' && code !== 'already-exists') {
+							throw error;
+						}
+						const existing = await contributionRef.get();
+						if (existing.get('raw_content') !== contribution.raw_content) {
+							throw new Error(
+								`Conflicting PostFinance transaction ID ${transactionId}; existing record was not overwritten.`,
+							);
+						}
+						console.info(`Skipped exact duplicate PostFinance transaction ${transactionId}.`);
 					}
 				}
 			});
