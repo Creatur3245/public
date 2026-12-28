@@ -75,21 +75,20 @@ the app's intended write paths.
   malformed, oversized, DTD/entity, wrong-namespace, nested namespace
   declarations, and high-attribute-count documents. They passed 8/8
   suites and 24/24 tests on source snapshot
-  `df41a40444a01fc3466ca01dc55a4bf6180e33fb`; the later commits on
-  this branch have been documentation-only, so a fresh exact-head run
-  remains required. The corrected Firebase audit workflow uses the
-  single root npm workspace lockfile, verifies Functions workspace
-  resolution, runs workspace-scoped audits, builds Functions, and runs
-  the full unit-test suite. Build and tests passed on that snapshot,
-  but the audits failed with 214 root vulnerabilities (14 critical,
-  110 high, 75 moderate, 15 low) and 90 Functions workspace
-  vulnerabilities (7 critical, 65 high, 16 moderate, 2 low). A
-  non-mutating dependency-fix preview reduced these to 156 root (3
-  critical, 79 high) and 61 Functions (1 critical, 45 high), but did
-  not produce clean audits and was not applied. Dependency security
-  remains release-blocking. The structured creditor reference is
-  length-checked, but its check-digit algorithm is not independently
-  verified.
+  `df41a40444a01fc3466ca01dc55a4bf6180e33fb`; the later commits on this
+  branch have been documentation-only, so a fresh exact-head run remains
+  required. The corrected Firebase audit workflow uses the single root
+  npm workspace lockfile, verifies Functions workspace resolution, runs
+  workspace-scoped audits, builds Functions, and runs the full unit-test
+  suite. Build and tests passed on that snapshot, but the audits failed
+  with 214 root vulnerabilities (14 critical, 110 high, 75 moderate, 15
+  low) and 90 Functions workspace vulnerabilities (7 critical, 65 high,
+  16 moderate, 2 low). A non-mutating dependency-fix preview reduced
+  these to 156 root (3 critical, 79 high) and 61 Functions (1 critical,
+  45 high), but did not produce clean audits and was not applied.
+  Dependency security remains release-blocking. The structured creditor
+  reference is length-checked, but its check-digit algorithm is not
+  independently verified.
 - Raw bank transaction XML is stored in Firestore. Restrict access and
   define retention/redaction; document-level idempotency still needs
   file/provider reconciliation and recovery testing.
@@ -105,11 +104,11 @@ the app's intended write paths.
 
 ### Dependencies and secrets
 
-- Run root and Functions workspace `npm audit` against the single
-  root npm workspace lockfile. Latest recorded audit findings are
-  214 root and 90 Functions vulnerabilities; both scopes remain
-  FAILED / RELEASE BLOCKING. The generated remediation preview was
-  non-mutating and did not pass audit.
+- Run root and Functions workspace `npm audit` against the single root
+  npm workspace lockfile. Latest recorded audit findings are 214 root
+  and 90 Functions vulnerabilities; both scopes remain FAILED / RELEASE
+  BLOCKING. The generated remediation preview was non-mutating and did
+  not pass audit.
 - Review `@xmldom/xmldom`, `ssh2-sftp-client`, Stripe, Firebase
   Admin/Functions and all transitive dependencies before release.
 - The checked-in development environment files inspected in this review
