@@ -7,7 +7,9 @@ export function assertPostfinanceXmlSize(byteLength: number): void {
 	if (!Number.isSafeInteger(byteLength) || byteLength <= 0) {
 		throw new Error('PostFinance XML byte length must be a positive safe integer.');
 	}
-	assertPostfinanceXmlSize(byteLength);
+	if (byteLength > POSTFINANCE_XML_MAX_BYTES) {
+		throw new Error(`PostFinance XML exceeds the ${POSTFINANCE_XML_MAX_BYTES}-byte limit.`);
+	}
 }
 
 /**
@@ -22,9 +24,7 @@ export function parsePostfinanceXml(xml: string) {
 	if (byteLength === 0) {
 		throw new Error('PostFinance XML file is empty.');
 	}
-	if (byteLength > POSTFINANCE_XML_MAX_BYTES) {
-		throw new Error(`PostFinance XML exceeds the ${POSTFINANCE_XML_MAX_BYTES}-byte limit.`);
-	}
+	assertPostfinanceXmlSize(byteLength);
 	if (/<!DOCTYPE\b|<!ENTITY\b/i.test(xml)) {
 		throw new Error('PostFinance XML must not contain DTD or entity declarations.');
 	}
