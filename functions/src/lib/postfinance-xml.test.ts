@@ -26,21 +26,17 @@ describe('strict PostFinance CAMT XML parsing', () => {
 
 	test('rejects empty and oversized input before parsing', () => {
 		expect(() => parsePostfinanceXml('')).toThrow(/empty/);
-		expect(() =>
-			parsePostfinanceXml(' '.repeat(POSTFINANCE_XML_MAX_BYTES + 1)),
-		).toThrow(/10,?485,?760-byte limit/);
+		expect(() => parsePostfinanceXml(' '.repeat(POSTFINANCE_XML_MAX_BYTES + 1))).toThrow(/10,?485,?760-byte limit/);
 	});
 
 	test('rejects DTD and entity declarations', () => {
-		expect(() =>
-			parsePostfinanceXml(`<!DOCTYPE Document [<!ENTITY x "y">]>${validDocument('&x;')}`),
-		).toThrow(/DTD or entity declarations/);
+		expect(() => parsePostfinanceXml(`<!DOCTYPE Document [<!ENTITY x "y">]>${validDocument('&x;')}`)).toThrow(
+			/DTD or entity declarations/,
+		);
 	});
 
 	test('rejects malformed XML rather than importing a recovered partial tree', () => {
-		expect(() =>
-			parsePostfinanceXml(validDocument('<Ntry></Document>')),
-		).toThrow(/not well-formed/);
+		expect(() => parsePostfinanceXml(validDocument('<Ntry></Document>'))).toThrow(/not well-formed/);
 	});
 
 	test('parses nested namespace declarations without losing inherited namespace bindings', () => {
@@ -61,8 +57,6 @@ describe('strict PostFinance CAMT XML parsing', () => {
 	});
 
 	test('rejects a document with the wrong root namespace', () => {
-		expect(() =>
-			parsePostfinanceXml('<Document xmlns="urn:wrong"><Ntry/></Document>'),
-		).toThrow(/unexpected CAMT.054/);
+		expect(() => parsePostfinanceXml('<Document xmlns="urn:wrong"><Ntry/></Document>')).toThrow(/unexpected CAMT.054/);
 	});
 });
