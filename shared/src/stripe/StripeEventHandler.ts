@@ -103,9 +103,6 @@ export class StripeEventHandler {
 		const monthlyInterval = plan?.interval === 'month' ? plan?.interval_count : plan?.interval === 'year' ? 12 : 0;
 		const balanceTransaction = charge.balance_transaction;
 		const hasSettlement = !!balanceTransaction && typeof balanceTransaction !== 'string';
-		if (!hasSettlement && charge.status === 'succeeded') {
-			throw new Error(`Succeeded Stripe charge ${charge.id} is missing its expanded balance transaction.`);
-		}
 		const chargeCurrency = charge.currency.toUpperCase();
 		const settlementCurrency = hasSettlement ? balanceTransaction.currency.toUpperCase() : undefined;
 		if (settlementCurrency && settlementCurrency !== 'CHF') {
@@ -141,7 +138,7 @@ export class StripeEventHandler {
 				: {}),
 			monthly_interval: monthlyInterval,
 			reference_id: charge.id,
-			status: this.constructStatus(charge.status),
+			status: !hasSettlement && charge.status === 'succeeded' ? StatusKey.PENDING : this.constructStatus(charge.status),
 		} as StripeContribution;
 
 		return checkoutMetadata?.campaignId
