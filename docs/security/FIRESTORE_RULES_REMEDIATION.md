@@ -71,9 +71,10 @@ the app's intended write paths.
   user-initiated subscription endpoints. Add auditable consent
   timestamp, source and policy-version records before treating
   newsletter consent as fully certified.
-- Stripe webhook should reject non-POST requests and missing/invalid
-  signatures with 400, while preserving 500 for transient processing
-  failures. Add idempotent event handling.
+- Stripe webhook now rejects non-POST requests with 405, missing signatures
+  with 400, and invalid signatures/payloads with 400; processing failures
+  remain 500. Provider event-ID idempotency and crash/replay reconciliation
+  are still outstanding.
 
 ### Dependencies and secrets
 
