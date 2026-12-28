@@ -108,3 +108,49 @@ jobs:
             echo "Firebase security audit failed or was incomplete. Inspect uploaded evidence."
             exit 1
           fi
+
+  dependency-fix-preview:
+    name: Generate compatible npm fix preview (no push)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Generate root lockfile remediation preview
+        shell: bash
+        run: |
+          mkdir -p artifacts/root artifacts/functions
+          npm ci --ignore-scripts
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          echo ${PIPESTATUS[0]} > artifacts/root/fix-exit-code.txt
+          npm audit --json > artifacts/root/npm-audit-after.json 2>&1
+          echo ${PIPESTATUS[0]} > artifacts/root/audit-exit-code.txt
+          cp package-lock.json artifacts/root/package-lock.json
+      - name: Generate Functions lockfile remediation preview
+        shell: bash
+        working-directory: functions
+        run: |
+          npm ci --ignore-scripts
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          echo ${PIPESTATUS[0]} > ../artifacts/functions/fix-exit-code.txt
+          npm audit --json > ../artifacts/functions/npm-audit-after.json 2>&1
+          echo ${PIPESTATUS[0]} > ../artifacts/functions/audit-exit-code.txt
+          cp package-lock.json ../artifacts/functions/package-lock.json
+      - name: Upload dependency remediation preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatible-dependency-fix-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
