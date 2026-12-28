@@ -161,18 +161,18 @@ Keep the current gate failing until those tests pass.
 - **CI execution finding (2026-12-28):** On the first run with real
   runners, root install, Functions workspace resolution, Functions
   TypeScript build, and Firestore emulator startup smoke test passed.
-  The root and Functions dependency audit commands executed but
-  returned vulnerability findings: 214 root vulnerabilities (14
-  critical, 110 high, 75 moderate, 15 low) and 90 Functions workspace
-  vulnerabilities (7 critical, 65 high, 16 moderate, 2 low). The
-  Functions test step initially failed 5 of 8 suites (11 of 24 tests)
-  because the audit workflow invoked Jest directly without starting
-  the Firestore/Storage/Functions emulators; the logs showed Google
+  The root and Functions dependency audit commands executed but returned
+  vulnerability findings: 214 root vulnerabilities (14 critical, 110
+  high, 75 moderate, 15 low) and 90 Functions workspace vulnerabilities
+  (7 critical, 65 high, 16 moderate, 2 low). The Functions test step
+  initially failed 5 of 8 suites (11 of 24 tests) because the audit
+  workflow invoked Jest directly without starting the
+  Firestore/Storage/Functions emulators; the logs showed Google
   default-credential lookup failures. The workflow was corrected to
   execute the test command inside
-  `firebase emulators:exec --only firestore,storage,functions` using
-  the repository's configured Firebase project/config. The corrected
-  rerun passed 8/8 suites and 24/24 tests on source snapshot
+  `firebase emulators:exec --only firestore,storage,functions` using the
+  repository's configured Firebase project/config. The corrected rerun
+  passed 8/8 suites and 24/24 tests on source snapshot
   `df41a40444a01fc3466ca01dc55a4bf6180e33fb`. Dependency audits remain
   failed/release-blocking. A separate non-mutating dependency-fix
   preview reduced the counts to 156 root (3 critical, 79 high) and 61
