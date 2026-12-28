@@ -22,7 +22,8 @@ export async function getCommits(): Promise<{ totalCommits: number | null; newCo
 		const startDate = new Date();
 		startDate.setDate(startDate.getDate() - 30);
 		const startDateISO = startDate.toISOString();
-		const commitUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/commits?since=' + startDateISO + '&until=' + endDate;
+		const commitUrl =
+			'https://api.github.com/repos/' + owner + '/' + repo + '/commits?since=' + startDateISO + '&until=' + endDate;
 		const recentCommitsRes = await fetchData(owner, repo, commitUrl);
 		const recentCommits: GitHubCommit[] = await recentCommitsRes.json();
 		const totalCommitsUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/commits?per_page=1';

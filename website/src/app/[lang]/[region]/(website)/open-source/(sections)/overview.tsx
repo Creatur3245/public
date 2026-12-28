@@ -71,27 +71,14 @@ export async function Overview({ lang }: DefaultParams) {
 	const { totalStars, newStars } = await getStarCount();
 	const { newCommits, totalCommits } = await getCommits();
 	const { forks, commits, stars }: Overview = translator.t('overview');
-	const recentLabel = (value: number | null) =>
-		value === null ? '—' : (value > 0 ? '+' : '') + value + ' last month';
+	const recentLabel = (value: number | null) => (value === null ? '—' : (value > 0 ? '+' : '') + value + ' last month');
 
 	return (
 		<section>
 			<div className="grid grid-cols-3 gap-3 md:gap-6">
-				<OverviewCard
-					title={commits.title}
-					total={totalCommits}
-					time={recentLabel(newCommits)}
-				/>
-				<OverviewCard
-					title={stars.title}
-					total={totalStars}
-					time={recentLabel(newStars)}
-				/>
-				<OverviewCard
-					title={forks.title}
-					total={totalForks}
-					time={recentLabel(newForks)}
-				/>
+				<OverviewCard title={commits.title} total={totalCommits} time={recentLabel(newCommits)} />
+				<OverviewCard title={stars.title} total={totalStars} time={recentLabel(newStars)} />
+				<OverviewCard title={forks.title} total={totalForks} time={recentLabel(newForks)} />
 			</div>
 		</section>
 	);
