@@ -1,4 +1,3 @@
-import { fetchData } from './fetch-data';
 import { getForkCount } from './get-forks';
 
 jest.mock('./fetch-data', () => ({
@@ -6,7 +5,7 @@ jest.mock('./fetch-data', () => ({
 	isGitHubApiUnavailable: jest.fn(() => false),
 }));
 
-const mockedFetchData = fetchData as jest.MockedFunction<typeof fetchData>;
+const mockedFetchData = jest.requireMock('./fetch-data').fetchData;
 
 describe('GitHub fork metrics', () => {
 	beforeEach(() => {
@@ -17,14 +16,17 @@ describe('GitHub fork metrics', () => {
 
 	test('stops paging after the first fork older than the 30-day window', async () => {
 		mockedFetchData
-			.mockResolvedValueOnce({ json: async () => ({ forks_count: 12 }) } as Response)
-			.mockResolvedValueOnce({
-				json: async () => [
-					{ id: 1, created_at: '2026-12-20T00:00:00.000Z' },
-					{ id: 2, created_at: '2026-11-30T00:00:00.000Z' },
-					{ id: 3, created_at: '2026-11-20T00:00:00.000Z' },
-				],
-			} as Response);
+			.mockResolvedValueOnce(new Response(JSON.stringify({ forks_count: 12 }), { status: 200 }))
+			.mockResolvedValueOnce(
+				new Response(
+					JSON.stringify([
+						{ id: 1, created_at: '2026-12-20T00:00:00.000Z' },
+						{ id: 2, created_at: '2026-11-30T00:00:00.000Z' },
+						{ id: 3, created_at: '2026-11-20T00:00:00.000Z' },
+					]),
+					{ status: 200 },
+				),
+			);
 
 		await expect(getForkCount()).resolves.toEqual({ totalForks: 12, newForks: 2 });
 		expect(mockedFetchData).toHaveBeenCalledTimes(2);
