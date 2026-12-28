@@ -33,6 +33,23 @@ describe('strict PostFinance CAMT XML parsing', () => {
 		).toThrow(/not well-formed/);
 	});
 
+	test('parses nested namespace declarations without losing inherited namespace bindings', () => {
+		const depth = 256;
+		const nested = Array.from({ length: depth }, (_, index) => {
+			const prefix = `p${index}`;
+			return `<${prefix}:Ntry xmlns:${prefix}="urn:test:${index}">`;
+		}).join('');
+		const closing = Array.from({ length: depth }, (_, index) => `</p${depth - index - 1}:Ntry>`).join('');
+		const document = parsePostfinanceXml(validDocument(nested + closing));
+		expect(document.documentElement.localName).toBe('Document');
+	});
+
+	test('parses a bounded element with many distinct attributes', () => {
+		const attributes = Array.from({ length: 256 }, (_, index) => `a${index}="v${index}"`).join(' ');
+		const document = parsePostfinanceXml(validDocument(`<Ntry ${attributes}/>`));
+		expect(document.getElementsByTagName('Ntry')).toHaveLength(1);
+	});
+
 	test('rejects a document with the wrong root namespace', () => {
 		expect(() =>
 			parsePostfinanceXml('<Document xmlns="urn:wrong"><Ntry/></Document>'),
