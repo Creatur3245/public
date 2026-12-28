@@ -84,6 +84,29 @@ describe('stripeWebhook', () => {
 	// 	await stripeWebhook.handleCheckoutSessionCompletedEvent('dummy_id', 'test-user');
 	// });
 
+	test('zero-decimal charge currencies are not divided by 100', () => {
+		const jpyCharge = {
+			...testCharge,
+			amount: 900,
+			currency: 'jpy',
+		} as Stripe.Charge;
+		const contribution = stripeWebhook.constructContribution(jpyCharge, null);
+		expect(contribution.amount).toBe(900);
+		expect(contribution.amount_minor_units).toBe('900');
+		expect(contribution.currency_exponent).toBe(0);
+	});
+
+	test('non-CHF settlement is rejected until explicit FX reconciliation exists', () => {
+		const nonChfCharge = {
+			...testCharge,
+			balance_transaction: {
+				...(testCharge.balance_transaction as Stripe.BalanceTransaction),
+				currency: 'eur',
+			},
+		} as Stripe.Charge;
+		expect(() => stripeWebhook.constructContribution(nonChfCharge, null)).toThrow(/explicit FX reconciliation/);
+	});
+
 	const testCustomer: Stripe.Customer = {
 		id: 'cus_123',
 		object: 'customer',
@@ -428,9 +451,15 @@ describe('stripeWebhook', () => {
 		source: ContributionSourceKey.STRIPE,
 		created: toFirebaseAdminTimestamp(new Date('2021-03-05T18:36:21.000Z')),
 		amount: 900,
+		amount_minor_units: '90000',
+		currency_exponent: 2,
 		currency: 'USD',
 		amount_chf: 818.68,
 		fees_chf: 24.04,
+		settlement_currency: 'CHF',
+		settlement_amount_minor_units: '81868',
+		settlement_fee_minor_units: '2404',
+		settlement_currency_exponent: 2,
 		monthly_interval: 3,
 		reference_id: 'ch_123',
 		status: StatusKey.SUCCEEDED,
