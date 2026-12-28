@@ -186,4 +186,12 @@ Keep the current gate failing until those tests pass.
   to suppress. Resource ownership and field mutability must be reviewed
   against the actual application data model before changing the rules.
 
-- The static rule scanner was refined after review to parse complete nested match paths and avoid mistaking a multiline signed-in-plus-UID ownership predicate for an authenticated-only grant. It now reports the nested /users wildcard as an owner-scoped collection that still lacks per-subcollection field allowlists, and reports survey email-based updates as lacking field-level constraints. The broad events/events-users and organisation grants remain separately blocked. This improves finding accuracy; it does not remove the authorization blocker.
+- The static rule scanner was refined after review to parse complete
+  nested match paths and avoid mistaking a multiline signed-in-plus-UID
+  ownership predicate for an authenticated-only grant. It now reports
+  the nested /users wildcard as an owner-scoped collection that still
+  lacks per-subcollection field allowlists, and reports survey
+  email-based updates as lacking field-level constraints. The broad
+  events/events-users and organisation grants remain separately blocked.
+  This improves finding accuracy; it does not remove the authorization
+  blocker.
