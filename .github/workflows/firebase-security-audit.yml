@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-firestore-rules "node -e 'process.exit(0)'" > artifacts/firestore-emulator.log 2>&1
+          npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-firestore-rules "node -e 'process.exit(0)'" > artifacts/firestore-emulator.log 2>&1
           result=$?
           set -e
           cat artifacts/firestore-emulator.log
