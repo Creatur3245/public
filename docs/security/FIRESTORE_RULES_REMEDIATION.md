@@ -147,3 +147,7 @@ public and which recipient/message/survey fields users may edit. Then
 add emulator rule tests for owner, non-owner, unauthenticated, admin,
 immutable-field mutation, malformed payload and cross-tenant access.
 Keep the current gate failing until those tests pass.
+
+
+- **CI execution finding (2026-12-28):** On the first run with real runners, root install, root audit, Functions workspace resolution/audit, Functions TypeScript build, and Firestore emulator startup smoke test passed. The Functions test step failed 5 of 8 suites (11 of 24 tests) because the audit workflow invoked Jest directly without starting the Firestore/Storage/Functions emulators; the logs show Google default-credential lookup failures from Firestore-dependent tests. The workflow was corrected to execute the test command inside `firebase emulators:exec --only firestore,storage,functions` using the repository's configured Firebase project/config. This correction is committed but must be rerun before the test suite can be called passing.
+- The same run's authorization boundary gate correctly failed on eight broad rule patterns: authenticated-only event/event-user access; recipient, payment, and message updates without field-level allowlists; survey updates without owner/field restrictions; organization-wide authenticated reads; and authenticated-only user access. This is an intentional security blocker, not a false positive to suppress. Resource ownership and field mutability must be reviewed against the actual application data model before changing the rules.
