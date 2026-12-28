@@ -12,8 +12,8 @@ import {
 } from '../types/contribution';
 import { CountryCode } from '../types/country';
 import { bestGuessCurrency, Currency } from '../types/currency';
-import { currencyExponent, minorUnitsToMajor } from '../utils/currency-exponents';
 import { splitName, User, USER_FIRESTORE_PATH } from '../types/user';
+import { currencyExponent, minorUnitsToMajor } from '../utils/currency-exponents';
 
 export class StripeEventHandler {
 	readonly stripe: Stripe;
