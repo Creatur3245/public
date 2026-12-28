@@ -34,6 +34,14 @@ type BaseContribution = {
 	amount_chf: number; // Amount donated in CHF, including fees
 	fees_chf: number; // Transaction fees in CHF
 	currency: Currency;
+	/** Exact provider amount in minor units; retained to avoid float-only reconciliation. */
+	amount_minor_units?: string;
+	currency_exponent?: number;
+	/** Settlement ledger fields; amount_chf/fees_chf are display-compatible numeric projections. */
+	settlement_currency?: Currency;
+	settlement_amount_minor_units?: string;
+	settlement_fee_minor_units?: string;
+	settlement_currency_exponent?: number;
 	campaign_path?: DocumentReference<Campaign>;
 };
 
