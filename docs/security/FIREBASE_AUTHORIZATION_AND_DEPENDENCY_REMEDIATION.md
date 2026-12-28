@@ -98,7 +98,7 @@ this document or in review comments.
   its path is now ignored.
 - This deletion does not remove the blob from prior commits, forks,
   caches, clones or GitHub's public history.
-- Treat the exported hashes/salts and account metadata as exposed. The
+- Treat the account metadata and any password-labelled material as exposed until the owner verifies that the export is synthetic and that no values were reused. The
   project owner must determine whether the export is production-derived
   or synthetic, notify the responsible Firebase account owner/security
   contact, and rotate/revoke affected credentials or sessions where
