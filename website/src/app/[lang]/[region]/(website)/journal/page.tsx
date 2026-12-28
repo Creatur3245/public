@@ -18,7 +18,12 @@ function getPublishedDateFormatted(date: string) {
 
 async function loadOverviewBlogs(lang: string): Promise<ISbStories<StoryblokArticle>> {
 	if (!hasStoryblokAccessToken()) {
-		return { data: { stories: [] } } as ISbStories<StoryblokArticle>;
+		return {
+			data: { cv: 0, links: [], rels: [], stories: [] },
+			perPage: 0,
+			total: 0,
+			headers: new Headers(),
+		} satisfies ISbStories<StoryblokArticle>;
 	}
 
 	const params: ISbStoriesParams = {
