@@ -41,33 +41,36 @@ the app's intended write paths.
 
 ### Payment and banking integrity
 
-- Stripe now uses the pinned 178-entry ISO 4217 exponent snapshot, stores
-  exact provider minor units and settlement minor units, and rejects
-  non-CHF settlement until explicit FX reconciliation exists. Numeric
-  `amount_chf` and `fees_chf` remain display-compatible projections;
-  downstream reconciliation should use the exact settlement fields.
-- PostFinance validates currency precision with the same exponent policy,
-  preserves exact minor units, and rejects non-CHF entries rather than
-  labelling them CHF without FX evidence. It ignores debit entries,
-  validates transaction/reference identifiers, uses create-only writes,
-  and skips only exact duplicate payloads.
+- Stripe now uses the pinned 178-entry ISO 4217 exponent snapshot,
+  stores exact provider minor units and settlement minor units, and
+  rejects non-CHF settlement until explicit FX reconciliation exists.
+  Numeric `amount_chf` and `fees_chf` remain display-compatible
+  projections; downstream reconciliation should use the exact settlement
+  fields.
+- PostFinance validates currency precision with the same exponent
+  policy, preserves exact minor units, and rejects non-CHF entries
+  rather than labelling them CHF without FX evidence. It ignores debit
+  entries, validates transaction/reference identifiers, uses create-only
+  writes, and skips only exact duplicate payloads.
 - PostFinance processing now awaits the download and transaction writes
   so the Cloud Storage trigger does not finish before processing. SFTP
-  sessions close in `finally`, and unsafe/non-regular filenames are skipped.
+  sessions close in `finally`, and unsafe/non-regular filenames are
+  skipped.
 - PostFinance SFTP host-key pinning and file hash/integrity verification
   remain outstanding. Add a trusted host-key fingerprint and fail closed
   on mismatch before production use.
-- The CAMT XML parser still needs a strict file-size limit and parser-error
-  handling. The structured creditor reference is length-checked, but its
-  check-digit algorithm is not independently verified.
+- The CAMT XML parser still needs a strict file-size limit and
+  parser-error handling. The structured creditor reference is
+  length-checked, but its check-digit algorithm is not independently
+  verified.
 - Raw bank transaction XML is stored in Firestore. Restrict access and
   define retention/redaction; document-level idempotency still needs
   file/provider reconciliation and recovery testing.
 - The implicit newsletter subscription side effect was removed from the
   Stripe payment webhook. Newsletter enrollment remains on the separate
-  user-initiated subscription endpoints. Add auditable consent timestamp,
-  source and policy-version records before treating newsletter consent as
-  fully certified.
+  user-initiated subscription endpoints. Add auditable consent
+  timestamp, source and policy-version records before treating
+  newsletter consent as fully certified.
 - Stripe webhook should reject non-POST requests and missing/invalid
   signatures with 400, while preserving 500 for transient processing
   failures. Add idempotent event handling.
