@@ -37,7 +37,7 @@ service cloud.firestore {
     }
 
     // TEMPORARY: authenticated access remains broad pending the event ownership
-    // schema and client call sites being reviewed. See docs/security/FIRESTORE_RULES_REVIEW.md.
+    // schema and client call sites being reviewed. See docs/security/FIRESTORE_RULES_REMEDIATION.md.
     match /events/{data} {
       allow read, write: if signedIn();
     }
