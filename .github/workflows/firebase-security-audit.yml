@@ -1,0 +1,98 @@
+name: Firebase Rules and Dependency Audit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Prepare evidence
+        run: mkdir -p artifacts/root artifacts/functions
+      - name: Install root dependencies
+        id: root_install
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm ci > artifacts/root/install.log 2>&1
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Audit root dependencies
+        id: root_audit
+        if: steps.root_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm audit --audit-level=high --json > artifacts/root/npm-audit.json
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Install Functions dependencies
+        id: functions_install
+        continue-on-error: true
+        working-directory: functions
+        shell: bash
+        run: |
+          set +e
+          npm ci > ../artifacts/functions/install.log 2>&1
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Audit Functions dependencies
+        id: functions_audit
+        if: steps.functions_install.outputs.exit_code == '0'
+        continue-on-error: true
+        working-directory: functions
+        shell: bash
+        run: |
+          set +e
+          npm audit --audit-level=high --json > ../artifacts/functions/npm-audit.json
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Validate Firestore rules with emulator
+        id: rules
+        if: steps.root_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npx firebase emulators:exec --only firestore --project demo-firestore-rules "node -e 'process.exit(0)'" > artifacts/firestore-emulator.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/firestore-emulator.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Upload audit and rules evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firebase-security-audit
+          path: artifacts/
+          if-no-files-found: warn
+      - name: Enforce all gates
+        if: always()
+        shell: bash
+        run: |
+          if [[ "${{ steps.root_install.outputs.exit_code }}" != "0" ||
+                "${{ steps.root_audit.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_install.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_audit.outputs.exit_code }}" != "0" ||
+                "${{ steps.rules.outputs.exit_code }}" != "0" ]]; then
+            echo "Firebase security audit failed or was incomplete. Inspect uploaded evidence."
+            exit 1
+          fi
