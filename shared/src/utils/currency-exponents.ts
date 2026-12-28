@@ -214,12 +214,12 @@ function integerString(value: string | number): string {
 		throw new RangeError('Numeric minor-unit amount must be a safe integer; use a string for larger values.');
 	}
 	const raw = String(value).trim();
-	if (!/^-?\\d+$/.test(raw)) throw new TypeError('Minor-unit amount must be an integer string.');
+	if (!/^-?\d+$/.test(raw)) throw new TypeError('Minor-unit amount must be an integer string.');
 	return raw;
 }
 
 function stripLeadingZeros(value: string): string {
-	return value.replace(/^0+(?=\\d)/, '');
+	return value.replace(/^0+(?=\d)/, '');
 }
 
 /** Convert a provider's integer minor units to exact major-unit decimal text. */
@@ -240,7 +240,7 @@ export function normalizeMajorAmount(amount: string, currency: string): string {
 	const exponent = currencyExponent(currency);
 	if (typeof amount !== 'string') throw new TypeError('Major-unit amounts must be supplied as decimal strings.');
 	const raw = amount.trim();
-	const match = /^(-?)(\\d+)(?:\\.(\\d+))?$/.exec(raw);
+	const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
 	if (!match) throw new TypeError('Major-unit amount must be a plain decimal string.');
 	if (match[1] === '-') throw new RangeError('Major-unit amount must be non-negative.');
 	const whole = stripLeadingZeros(match[2]);
