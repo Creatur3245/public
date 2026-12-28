@@ -16,7 +16,9 @@ describe('strict PostFinance CAMT XML parsing', () => {
 
 	test('rejects empty and oversized input before parsing', () => {
 		expect(() => parsePostfinanceXml('')).toThrow(/empty/);
-		expect(() => parsePostfinanceXml(' '.repeat(POSTFINANCE_XML_MAX_BYTES + 1))).toThrow(/10,?485,?760-byte limit/);
+		expect(() =>
+			parsePostfinanceXml(' '.repeat(POSTFINANCE_XML_MAX_BYTES + 1)),
+		).toThrow(/10,?485,?760-byte limit/);
 	});
 
 	test('rejects DTD and entity declarations', () => {
@@ -26,7 +28,9 @@ describe('strict PostFinance CAMT XML parsing', () => {
 	});
 
 	test('rejects malformed XML rather than importing a recovered partial tree', () => {
-		expect(() => parsePostfinanceXml(validDocument('<Ntry></Document>'))).toThrow(/not well-formed/);
+		expect(() =>
+			parsePostfinanceXml(validDocument('<Ntry></Document>')),
+		).toThrow(/not well-formed/);
 	});
 
 	test('rejects a document with the wrong root namespace', () => {
