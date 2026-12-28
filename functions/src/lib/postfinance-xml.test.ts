@@ -1,4 +1,5 @@
 import {
+	assertPostfinanceXmlSize,
 	parsePostfinanceXml,
 	POSTFINANCE_CAMT_NAMESPACE,
 	POSTFINANCE_XML_MAX_BYTES,
@@ -12,6 +13,15 @@ describe('strict PostFinance CAMT XML parsing', () => {
 		const document = parsePostfinanceXml(validDocument());
 		expect(document.documentElement.localName).toBe('Document');
 		expect(document.documentElement.namespaceURI).toBe(POSTFINANCE_CAMT_NAMESPACE);
+	});
+
+	test('accepts only positive safe byte sizes within the configured limit', () => {
+		expect(() => assertPostfinanceXmlSize(1)).not.toThrow();
+		expect(() => assertPostfinanceXmlSize(POSTFINANCE_XML_MAX_BYTES)).not.toThrow();
+		for (const invalidSize of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+			expect(() => assertPostfinanceXmlSize(invalidSize)).toThrow(/positive safe integer/);
+		}
+		expect(() => assertPostfinanceXmlSize(POSTFINANCE_XML_MAX_BYTES + 1)).toThrow(/byte limit/);
 	});
 
 	test('rejects empty and oversized input before parsing', () => {
