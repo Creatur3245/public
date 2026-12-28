@@ -20,7 +20,7 @@ findings: list[str] = []
 
 for number, line in enumerate(lines, 1):
     stripped = line.strip()
-    match = re.match(r"match\s+(.+?)\s*\{", stripped)
+    match = re.match(r"match\s+(.+?)\s+\{$", stripped)
     if match:
         context = match.group(1)
 
