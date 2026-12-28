@@ -20,7 +20,7 @@ import {
 	POSTFINANCE_FTP_USER,
 } from '../config';
 import { parsePostfinanceAmount } from './postfinance-amount';
-import { parsePostfinanceXml } from './postfinance-xml';
+import { assertPostfinanceXmlSize, parsePostfinanceXml } from './postfinance-xml';
 
 export class PostfinancePaymentsFileHandler {
 	private storageAdmin: StorageAdmin;
@@ -86,7 +86,14 @@ export class PostfinancePaymentsFileHandler {
 		}
 
 		const bucket = this.storageAdmin.storage.bucket(this.bucketName);
-		const [data] = await bucket.file(fileName).download();
+		const paymentFile = bucket.file(fileName);
+		const [metadata] = await paymentFile.getMetadata();
+		const declaredSize = Number(metadata.size);
+		assertPostfinanceXmlSize(declaredSize);
+		const [data] = await paymentFile.download();
+		if (data.byteLength !== declaredSize) {
+			throw new Error('PostFinance XML size changed between metadata inspection and download.');
+		}
 		const xmlString = data.toString('utf8');
 		const xmlDoc = parsePostfinanceXml(xmlString);
 		const select = xpath.useNamespaces({ ns: 'urn:iso:std:iso:20022:tech:xsd:camt.054.001.08' });
