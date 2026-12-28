@@ -60,7 +60,16 @@ the app's intended write paths.
   so the Cloud Storage trigger does not finish before processing. SFTP
   sessions close in `finally`, and unsafe/non-regular filenames are
   skipped.
-- PostFinance SFTP now sets `hostHash: 'sha256'` and uses a constant-time, fail-closed host verifier backed by `POSTFINANCE_FTP_HOST_KEY_SHA256`. The configured 64-hex digest must be obtained from PostFinance through a trusted out-of-band channel; no fingerprint is guessed or committed. The actual production fingerprint is not yet configured and no live handshake has been demonstrated. Source-level pin enforcement and helper unit tests are present; exact-head CI execution remains required. File hash/integrity verification, file-level reconciliation and recovery remain outstanding.
+- PostFinance SFTP now sets `hostHash: 'sha256'` and uses a
+  constant-time, fail-closed host verifier backed by
+  `POSTFINANCE_FTP_HOST_KEY_SHA256`. The configured 64-hex digest must
+  be obtained from PostFinance through a trusted out-of-band channel; no
+  fingerprint is guessed or committed. The actual production fingerprint
+  is not yet configured and no live handshake has been demonstrated.
+  Source-level pin enforcement and helper unit tests are present;
+  exact-head CI execution remains required. File hash/integrity
+  verification, file-level reconciliation and recovery remain
+  outstanding.
 - The CAMT XML parser now rejects empty files, inputs above 10 MiB,
   DTD/entity declarations, parser diagnostics, and unexpected root
   namespaces. The storage handler checks the declared object size before
