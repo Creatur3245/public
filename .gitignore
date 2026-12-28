@@ -39,3 +39,6 @@ tags
 
 recipients_app/android/app/src/main/google-services.json
 recipients_app/android/app/google-services.json
+# Firebase Auth exports contain account identifiers and password-hash material.
+seed/auth_export/accounts.json
+seed/auth_export/users.json
