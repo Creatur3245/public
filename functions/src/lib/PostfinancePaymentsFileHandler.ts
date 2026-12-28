@@ -1,4 +1,3 @@
-import xmldom from '@xmldom/xmldom';
 import { DateTime } from 'luxon';
 import SFTPClient from 'ssh2-sftp-client';
 import { withFile } from 'tmp-promise';
@@ -21,6 +20,7 @@ import {
 	POSTFINANCE_FTP_USER,
 } from '../config';
 import { parsePostfinanceAmount } from './postfinance-amount';
+import { parsePostfinanceXml } from './postfinance-xml';
 
 export class PostfinancePaymentsFileHandler {
 	private storageAdmin: StorageAdmin;
@@ -88,7 +88,7 @@ export class PostfinancePaymentsFileHandler {
 		const bucket = this.storageAdmin.storage.bucket(this.bucketName);
 		const [data] = await bucket.file(fileName).download();
 		const xmlString = data.toString('utf8');
-		const xmlDoc = new xmldom.DOMParser().parseFromString(xmlString, 'text/xml');
+		const xmlDoc = parsePostfinanceXml(xmlString);
 		const select = xpath.useNamespaces({ ns: 'urn:iso:std:iso:20022:tech:xsd:camt.054.001.08' });
 		const nodes = select(this.xmlSelectExpression, xmlDoc) as Node[];
 		if (nodes.length === 0) {
