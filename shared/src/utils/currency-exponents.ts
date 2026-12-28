@@ -210,8 +210,11 @@ export function currencyExponent(currency: string): number {
 }
 
 function integerString(value: string | number | bigint): string {
+  if (typeof value === "number" && !Number.isSafeInteger(value)) {
+    throw new RangeError("Numeric minor-unit amount must be a safe integer; use a string for larger values.");
+  }
   const raw = String(value).trim();
-  if (!/^-?\\d+$/.test(raw)) throw new TypeError("Minor-unit amount must be an integer string.");
+  if (!/^-?\d+$/.test(raw)) throw new TypeError("Minor-unit amount must be an integer string.");
   return raw;
 }
 
@@ -230,10 +233,11 @@ export function minorUnitsToMajor(amount: string | number | bigint, currency: st
 }
 
 /** Validate major-unit text without rounding or binary floating-point conversion. */
-export function normalizeMajorAmount(amount: string | number, currency: string): string {
+export function normalizeMajorAmount(amount: string, currency: string): string {
   const exponent = currencyExponent(currency);
-  const raw = String(amount).trim();
-  const match = /^(-?)(\\d+)(?:\\.(\\d+))?$/.exec(raw);
+  if (typeof amount !== "string") throw new TypeError("Major-unit amounts must be supplied as decimal strings.");
+  const raw = amount.trim();
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
   if (!match) throw new TypeError("Major-unit amount must be a plain decimal string.");
   const fraction = match[3] ?? "";
   if (fraction.length > exponent) {
@@ -244,7 +248,7 @@ export function normalizeMajorAmount(amount: string | number, currency: string):
 }
 
 /** Convert validated major-unit text to exact integer minor units. */
-export function majorToMinorUnits(amount: string | number, currency: string): string {
+export function majorToMinorUnits(amount: string, currency: string): string {
   const exponent = currencyExponent(currency);
   const normalized = normalizeMajorAmount(amount, currency);
   const negative = normalized.startsWith("-");
