@@ -63,11 +63,11 @@ the app's intended write paths.
 - Raw bank transaction XML is stored in Firestore. Restrict access and
   define retention/redaction; document-level idempotency still needs
   file/provider reconciliation and recovery testing.
-- Stripe webhook currently invokes newsletter handling for
-  `charge.succeeded`, `charge.updated`, and `charge.failed`. Newsletter
-  subscription must be gated by explicit consent and a verified
-  successful contribution; failed or merely updated charges must not
-  silently subscribe a donor.
+- The implicit newsletter subscription side effect was removed from the
+  Stripe payment webhook. Newsletter enrollment remains on the separate
+  user-initiated subscription endpoints. Add auditable consent timestamp,
+  source and policy-version records before treating newsletter consent as
+  fully certified.
 - Stripe webhook should reject non-POST requests and missing/invalid
   signatures with 400, while preserving 500 for transient processing
   failures. Add idempotent event handling.
