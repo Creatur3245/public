@@ -51,7 +51,7 @@ export function OverviewCard({ title, total, time }: OverviewProp) {
 					{title}
 				</Typography>
 				<Typography as="span" size="5xl" weight="medium" className="my-2 text-center">
-					{total}
+					{total ?? '—'}
 				</Typography>
 				<Typography as="span" size="md" className="text-card-foreground-muted text-center">
 					{time}
