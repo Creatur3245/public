@@ -107,6 +107,21 @@ describe('stripeWebhook', () => {
 		expect(() => stripeWebhook.constructContribution(nonChfCharge, null)).toThrow(/explicit FX reconciliation/);
 	});
 
+	test('failed charges without settlement are stored without fabricated CHF amounts', () => {
+		const failedCharge = {
+			...testCharge,
+			status: 'failed',
+			balance_transaction: null,
+		} as Stripe.Charge;
+		const contribution = stripeWebhook.constructContribution(failedCharge, null);
+		expect(contribution.status).toBe(StatusKey.FAILED);
+		expect(contribution.amount).toBe(900);
+		expect(contribution.amount_chf).toBe(0);
+		expect(contribution.fees_chf).toBe(0);
+		expect(contribution.settlement_currency).toBeUndefined();
+		expect(contribution.settlement_amount_minor_units).toBeUndefined();
+	});
+
 	const testCustomer: Stripe.Customer = {
 		id: 'cus_123',
 		object: 'customer',
