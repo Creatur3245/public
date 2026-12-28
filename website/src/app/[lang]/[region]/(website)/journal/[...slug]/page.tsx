@@ -1,14 +1,14 @@
 import StoryblokAuthorImage from '@/app/[lang]/[region]/(website)/journal/StoryblokAuthorImage';
+import { getStoryblokClient, hasStoryblokAccessToken } from '@/storyblok';
 import type { StoryblokArticle } from '@socialincome/shared/src/storyblok/journal';
 import { LanguageCode } from '@socialincome/shared/src/types/language';
 import { Translator } from '@socialincome/shared/src/utils/i18n';
 import { Badge, Typography } from '@socialincome/ui';
-import { getStoryblokApi, ISbStory } from '@storyblok/react';
 import { DateTime } from 'luxon';
 import { draftMode } from 'next/headers';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { ISbStoriesParams } from 'storyblok-js-client/src/interfaces';
+import { ISbStoriesParams, ISbStory } from 'storyblok-js-client/src/interfaces';
 import { render } from 'storyblok-rich-text-react-renderer';
 
 export const revalidate = 900;
@@ -18,12 +18,16 @@ const NOT_FOUND = 404;
 const DEFAULT_LANGUAGE = 'en';
 
 async function loadArticle(lang: string, slug: string[]): Promise<ISbStory<StoryblokArticle>> {
+	if (!hasStoryblokAccessToken()) {
+		throw notFound();
+	}
+
 	const params: ISbStoriesParams = {
 		...(draftMode().isEnabled ? { version: 'draft' } : {}),
 		resolve_relations: ['article.author', 'article.topics'],
 		language: lang,
 	};
-	return await getStoryblokApi().get(`cdn/stories/journal/${slug?.join('/')}`, params);
+	return await getStoryblokClient().get(`cdn/stories/journal/${slug?.join('/')}`, params);
 }
 
 async function loadArticleWithFallbackToDefaultLanguage(

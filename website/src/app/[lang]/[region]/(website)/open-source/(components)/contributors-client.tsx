@@ -33,19 +33,20 @@ export function OpenSourceContributorsClient({
 	heading,
 	totalContributors,
 }: {
-	contributors: Array<{ name: string; commits: number; avatarUrl: string; id: number }>;
+	contributors: Array<{ name: string; commits: number; avatarUrl: string; id: number }> | null;
 	heading: string;
-	totalContributors: number;
+	totalContributors: number | null;
 }) {
 	const [showAllContributors, setShowAllContributors] = useState(false);
 
-	const displayedContributors = showAllContributors ? contributors : contributors.slice(0, 16);
+	const availableContributors = contributors ?? [];
+	const displayedContributors = showAllContributors ? availableContributors : availableContributors.slice(0, 16);
 
 	return (
 		<section className="flex flex-col justify-self-start">
 			<section>
 				<Typography as="h2" size="3xl" lineHeight="snug" className="mb-10">
-					{`${totalContributors} ${heading}`}
+					{totalContributors === null ? '— ' + heading : totalContributors + ' ' + heading}
 				</Typography>
 			</section>
 
@@ -60,7 +61,7 @@ export function OpenSourceContributorsClient({
 				))}
 			</section>
 
-			{!showAllContributors && totalContributors > 16 && (
+			{!showAllContributors && totalContributors !== null && totalContributors > 16 && (
 				<div className="mt-12 flex justify-center">
 					<Button
 						variant="link"

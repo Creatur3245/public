@@ -1,9 +1,9 @@
 import { DefaultPageProps } from '@/app/[lang]/[region]';
 import StoryblokAuthorImage from '@/app/[lang]/[region]/(website)/journal/StoryblokAuthorImage';
+import { getStoryblokClient, hasStoryblokAccessToken } from '@/storyblok';
 import { StoryblokArticle } from '@socialincome/shared/src/storyblok/journal';
 import { Translator } from '@socialincome/shared/src/utils/i18n';
 import { BaseContainer, Card, CardContent, Typography } from '@socialincome/ui';
-import { getStoryblokApi } from '@storyblok/react';
 import { DateTime } from 'luxon';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -17,13 +17,22 @@ function getPublishedDateFormatted(date: string) {
 }
 
 async function loadOverviewBlogs(lang: string): Promise<ISbStories<StoryblokArticle>> {
+	if (!hasStoryblokAccessToken()) {
+		return {
+			data: { cv: 0, links: [], rels: [], stories: [] },
+			perPage: 0,
+			total: 0,
+			headers: new Headers(),
+		} satisfies ISbStories<StoryblokArticle>;
+	}
+
 	const params: ISbStoriesParams = {
 		resolve_relations: ['article.author', 'article.topics'],
 		language: lang,
 		with_tag: 'overview',
 		sort_by: 'created_at:desc',
 	};
-	return await getStoryblokApi().get(`cdn/stories`, params);
+	return await getStoryblokClient().get('cdn/stories', params);
 }
 
 export default async function Page({ params: { lang, region } }: DefaultPageProps) {
@@ -44,7 +53,7 @@ export default async function Page({ params: { lang, region } }: DefaultPageProp
 			</Typography>
 			<div className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
 				{blogObjects.map((blog) => (
-					<Link href={`/${lang}/${region}/${blog.default_full_slug!}`} key={blog.content.title}>
+					<Link href={`/${lang}/${region}/${blog.default_full_slug!}`} key={blog.id}>
 						<Card className="overflow-hidden transition-transform duration-300 hover:scale-[102%]">
 							<Image
 								src={blog.content.image.filename}

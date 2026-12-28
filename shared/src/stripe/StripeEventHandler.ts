@@ -13,6 +13,7 @@ import {
 import { CountryCode } from '../types/country';
 import { bestGuessCurrency, Currency } from '../types/currency';
 import { splitName, User, USER_FIRESTORE_PATH } from '../types/user';
+import { currencyExponent, minorUnitsToMajor } from '../utils/currency-exponents';
 
 export class StripeEventHandler {
 	readonly stripe: Stripe;
@@ -100,17 +101,47 @@ export class StripeEventHandler {
 	constructContribution = (charge: Stripe.Charge, checkoutMetadata: Stripe.Metadata | null): StripeContribution => {
 		const plan = (charge.invoice as Stripe.Invoice)?.lines?.data[0]?.plan;
 		const monthlyInterval = plan?.interval === 'month' ? plan?.interval_count : plan?.interval === 'year' ? 12 : 0;
-		const balanceTransaction = charge.balance_transaction as Stripe.BalanceTransaction;
+		const balanceTransaction = charge.balance_transaction;
+		const hasSettlement = !!balanceTransaction && typeof balanceTransaction !== 'string';
+		const chargeCurrency = charge.currency.toUpperCase();
+		const settlementCurrency = hasSettlement ? balanceTransaction.currency.toUpperCase() : undefined;
+		if (settlementCurrency && settlementCurrency !== 'CHF') {
+			throw new Error(
+				`Stripe settlement currency ${settlementCurrency} is not CHF; explicit FX reconciliation is required.`,
+			);
+		}
+		const chargeExponent = currencyExponent(chargeCurrency);
+		const settlementExponent = settlementCurrency ? currencyExponent(settlementCurrency) : undefined;
+		const amountMajor = minorUnitsToMajor(charge.amount, chargeCurrency);
+		const settlementAmountMajor = hasSettlement
+			? minorUnitsToMajor(balanceTransaction.amount, settlementCurrency!)
+			: undefined;
+		const settlementFeeMajor = hasSettlement
+			? minorUnitsToMajor(balanceTransaction.fee, settlementCurrency!)
+			: undefined;
 		const contribution = {
 			source: ContributionSourceKey.STRIPE,
 			created: toFirebaseAdminTimestamp(DateTime.fromSeconds(charge.created)),
-			amount: charge.amount / 100,
-			currency: charge.currency.toUpperCase() as Currency,
-			amount_chf: balanceTransaction?.amount ? balanceTransaction.amount / 100 : 0,
-			fees_chf: balanceTransaction?.fee ? balanceTransaction.fee / 100 : 0,
+			amount: Number(amountMajor),
+			amount_minor_units: String(charge.amount),
+			currency_exponent: chargeExponent,
+			currency: chargeCurrency as Currency,
+			amount_chf: settlementAmountMajor === undefined ? 0 : Number(settlementAmountMajor),
+			fees_chf: settlementFeeMajor === undefined ? 0 : Number(settlementFeeMajor),
+			...(settlementCurrency &&
+			settlementExponent !== undefined &&
+			balanceTransaction &&
+			typeof balanceTransaction !== 'string'
+				? {
+						settlement_currency: settlementCurrency as Currency,
+						settlement_amount_minor_units: String(balanceTransaction.amount),
+						settlement_fee_minor_units: String(balanceTransaction.fee),
+						settlement_currency_exponent: settlementExponent,
+					}
+				: {}),
 			monthly_interval: monthlyInterval,
 			reference_id: charge.id,
-			status: this.constructStatus(charge.status),
+			status: !hasSettlement && charge.status === 'succeeded' ? StatusKey.PENDING : this.constructStatus(charge.status),
 		} as StripeContribution;
 
 		return checkoutMetadata?.campaignId

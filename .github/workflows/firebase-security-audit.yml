@@ -1,0 +1,185 @@
+name: Firebase Rules and Dependency Audit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Prepare evidence
+        run: mkdir -p artifacts/root artifacts/functions
+      - name: Install root dependencies
+        id: root_install
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm ci > artifacts/root/install.log 2>&1
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Audit root dependencies
+        id: root_audit
+        if: steps.root_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm audit --audit-level=high --json > artifacts/root/npm-audit.json
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Verify Functions workspace installation
+        id: functions_install
+        if: steps.root_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm ls --workspace=@socialincome/functions --depth=0 > artifacts/functions/install.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/functions/install.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Audit Functions workspace dependencies
+        id: functions_audit
+        if: steps.functions_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm audit --workspace=@socialincome/functions --audit-level=high --json > artifacts/functions/npm-audit.json
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Build Functions workspace
+        id: functions_build
+        if: steps.functions_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm run functions:build > artifacts/functions/build.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/functions/build.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Run Functions unit tests
+        id: functions_tests
+        if: steps.functions_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npx --yes firebase-tools@16.0.1 emulators:exec --only firestore,storage,functions --project demo-social-income-local --config firebase.json "npm --workspace=@socialincome/functions run test:app -- --runInBand" > artifacts/functions/tests.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/functions/tests.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Firestore emulator startup smoke test (not rules certification)
+        id: rules
+        if: steps.root_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-firestore-rules "node -e 'process.exit(0)'" > artifacts/firestore-emulator.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/firestore-emulator.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Block broad authenticated Firestore grants
+        id: rules_scope
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python scripts/check_firebase_rule_boundaries.py > artifacts/firestore-rule-boundaries.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/firestore-rule-boundaries.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Upload audit and rules evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firebase-security-audit
+          path: artifacts/
+          if-no-files-found: warn
+      - name: Enforce all gates
+        if: always()
+        shell: bash
+        run: |
+          if [[ "${{ steps.root_install.outputs.exit_code }}" != "0" ||
+                "${{ steps.root_audit.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_install.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_audit.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_build.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_tests.outputs.exit_code }}" != "0" ||
+                "${{ steps.rules.outputs.exit_code }}" != "0" ||
+                "${{ steps.rules_scope.outputs.exit_code }}" != "0" ]]; then
+            echo "Firebase security audit failed or was incomplete. Inspect uploaded evidence."
+            exit 1
+          fi
+
+  dependency-fix-preview:
+    name: Generate compatible npm fix preview (no push)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Generate root lockfile remediation preview
+        shell: bash
+        run: |
+          mkdir -p artifacts/root artifacts/functions
+          npm install --package-lock-only --ignore-scripts --no-fund --save-dev --save-exact firebase-tools@16.0.1
+          npm ci --ignore-scripts
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          echo ${PIPESTATUS[0]} > artifacts/root/fix-exit-code.txt
+          npm audit --json > artifacts/root/npm-audit-after.json 2>&1
+          echo ${PIPESTATUS[0]} > artifacts/root/audit-exit-code.txt
+          cp package.json artifacts/root/package.json
+          cp package-lock.json artifacts/root/package-lock.json
+      - name: Generate Functions lockfile remediation preview
+        shell: bash
+        working-directory: functions
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-fund
+          npm ci --ignore-scripts
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          echo ${PIPESTATUS[0]} > ../artifacts/functions/fix-exit-code.txt
+          npm audit --json > ../artifacts/functions/npm-audit-after.json 2>&1
+          echo ${PIPESTATUS[0]} > ../artifacts/functions/audit-exit-code.txt
+          cp ../package-lock.json ../artifacts/functions/package-lock.json
+      - name: Upload dependency remediation preview
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: compatible-dependency-fix-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

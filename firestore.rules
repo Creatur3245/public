@@ -1,35 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isGlobalAdmin(email) {
-      let adminUser = get(/databases/$(database)/documents/admins/$(email)).data;
-      return 'is_global_admin' in adminUser && adminUser.is_global_admin;
+    function signedIn() {
+      return request.auth != null;
     }
 
-    function isGlobalAnalyst(email) {
-      let adminUser = get(/databases/$(database)/documents/admins/$(email)).data;
-      return 'is_global_analyst' in adminUser && adminUser.is_global_analyst;
+    function isGlobalAdmin() {
+      return signedIn()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.is_global_admin == true;
     }
 
-    function canAccessPayment(token, recipientId) {
-      let recipient = get(/databases/$(database)/documents/recipients/$(recipientId)).data;
-      return 'phone_number' in token && token.phone_number == ("+" + string(recipient.mobile_money_phone.phone));
+    function isGlobalAnalyst() {
+      return signedIn()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.is_global_analyst == true;
+    }
+
+    function canAccessRecipient(recipientId) {
+      return signedIn()
+        && request.auth.token.phone_number is string
+        && exists(/databases/$(database)/documents/recipients/$(recipientId))
+        && request.auth.token.phone_number
+          == ("+" + string(get(/databases/$(database)/documents/recipients/$(recipientId)).data.mobile_money_phone.phone));
+    }
+
+    // Global admin and analyst access. Analysts are read-only.
+    match /{document=**} {
+      allow read, write: if isGlobalAdmin();
     }
 
     match /{document=**} {
-      allow read, write: if isGlobalAdmin(request.auth.token.email);
+      allow read: if isGlobalAnalyst();
     }
 
-    match /{document=**} {
-      allow read: if isGlobalAnalyst(request.auth.token.email);
-    }
-
+    // TEMPORARY: authenticated access remains broad pending the event ownership
+    // schema and client call sites being reviewed. See docs/security/FIRESTORE_RULES_REMEDIATION.md.
     match /events/{data} {
-      allow read, write: if request.auth != null;
+      allow read, write: if signedIn();
     }
 
     match /events-users/{data} {
-      allow read, write: if request.auth != null;
+      allow read, write: if signedIn();
     }
 
     match /exchange-rates/{data} {
@@ -37,53 +51,54 @@ service cloud.firestore {
     }
 
     match /recipients/{recipientId} {
-      // Recipients mobile app access
-      allow read, update: if 'phone_number' in request.auth.token && request.auth.token.phone_number == ("+" + string(resource.data.mobile_money_phone.phone))
+      // Recipient identity is verified against the phone claim. Field-level
+      // restrictions are intentionally documented as a remaining blocker.
+      allow read, update: if canAccessRecipient(recipientId);
 
       match /payments/{paymentId} {
-          allow read, update: if canAccessPayment(request.auth.token, recipientId);
+        allow read, update: if canAccessRecipient(recipientId);
       }
 
       match /messages/{messageId} {
-          allow read, update: if canAccessPayment(request.auth.token, recipientId);
+        allow read, update: if canAccessRecipient(recipientId);
       }
 
       match /surveys/{surveyId} {
-        allow read, update: if request.auth.token.email == resource.data.access_email;
-        allow read: if canAccessPayment(request.auth.token, recipientId);
+        allow read, update: if signedIn()
+          && request.auth.token.email is string
+          && request.auth.token.email == resource.data.access_email;
+        allow read: if canAccessRecipient(recipientId);
       }
     }
 
-    // recipients app access to organisations, for now check only if authenticated
+    // Recipient app access to organisations; currently authenticated-only.
     match /organisations/{data} {
-      allow read: if request.auth != null
+      allow read: if signedIn();
     }
 
     match /transparency-stats/{data} {
       allow read: if true;
     }
 
-    match /users/{data=**} {
-      allow read, write: if request.auth.uid == resource.data.auth_user_id;
+    match /users/{userId} {
+      allow read: if signedIn()
+        && request.auth.uid == resource.data.auth_user_id;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.auth_user_id;
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.auth_user_id
+        && request.resource.data.auth_user_id == resource.data.auth_user_id;
+      allow delete: if isGlobalAdmin();
     }
 
     match /users/{userId}/{data=**} {
-      allow read, write: if request.auth.uid == get(/databases/$(database)/documents/users/$(userId)).data.auth_user_id;
-    }
-
-    match /users/{data=**} {
-      allow read: if isGlobalAdmin(request.auth.token.email) || isGlobalAnalyst(request.auth.token.email);
-      allow write: if isGlobalAdmin(request.auth.token.email);
+      allow read, write: if signedIn()
+        && request.auth.uid
+          == get(/databases/$(database)/documents/users/$(userId)).data.auth_user_id;
     }
 
     match /world-development-indicators/{data} {
       allow read: if true;
-    }
-  }
-
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
     }
   }
 }

@@ -1,4 +1,4 @@
-import { fetchData } from './fetch-data';
+import { fetchData, isGitHubApiUnavailable } from './fetch-data';
 
 const owner = 'socialincome-san';
 const repo = 'public';
@@ -16,40 +16,33 @@ interface GitHubCommit {
 	};
 }
 
-export async function getCommits() {
-	// Calculate the date 30 days ago from today
-	const endDate = new Date().toISOString();
-	const startDate = new Date();
-	startDate.setDate(startDate.getDate() - 30);
-	const startDateISO = startDate.toISOString();
-
-	// Fetch recent commits from the last 30 days
-	const commitUrl = `https://api.github.com/repos/${owner}/${repo}/commits?since=${startDateISO}&until=${endDate}`;
-	const recentCommitsRes = await fetchData(owner, repo, commitUrl);
-	const recentCommits: GitHubCommit[] = await recentCommitsRes.json();
-
-	// Fetch total commit count
-	const totalCommitsUrl = `https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`;
-	const totalCommitsRes = await fetchData(owner, repo, totalCommitsUrl);
-
-	// Extract the last page number from the Link header to get the total commit count
-	const linkHeader = totalCommitsRes.headers.get('link');
-	// Default to 1 in case no Link header is provided
-	let totalCommits = 1;
-
-	if (linkHeader) {
-		const match = linkHeader.match(/&page=(\d+)>; rel="last"/);
-		if (match) {
-			totalCommits = parseInt(match[1], 10);
+export async function getCommits(): Promise<{ totalCommits: number | null; newCommits: number | null }> {
+	try {
+		const endDate = new Date().toISOString();
+		const startDate = new Date();
+		startDate.setDate(startDate.getDate() - 30);
+		const startDateISO = startDate.toISOString();
+		const commitUrl =
+			'https://api.github.com/repos/' + owner + '/' + repo + '/commits?since=' + startDateISO + '&until=' + endDate;
+		const recentCommitsRes = await fetchData(owner, repo, commitUrl);
+		const recentCommits: GitHubCommit[] = await recentCommitsRes.json();
+		const totalCommitsUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/commits?per_page=1';
+		const totalCommitsRes = await fetchData(owner, repo, totalCommitsUrl);
+		const linkHeader = totalCommitsRes.headers.get('link');
+		let totalCommits = 1;
+		if (linkHeader) {
+			const match = linkHeader.match(/&page=(\d+)>; rel="last"/);
+			if (match) totalCommits = parseInt(match[1], 10);
+			else console.warn('GitHub commit pagination header could not be parsed.');
 		} else {
-			console.warn('Link header exists but could not parse total commits page count.');
+			console.warn('GitHub commit pagination header is missing; assuming one commit.');
 		}
-	} else {
-		console.warn('No Link header found; assuming a single commit.');
+		return { totalCommits, newCommits: Array.isArray(recentCommits) ? recentCommits.length : 0 };
+	} catch (error) {
+		if (isGitHubApiUnavailable(error)) {
+			console.warn('GitHub commit metrics unavailable:', error.message);
+			return { totalCommits: null, newCommits: null };
+		}
+		throw error;
 	}
-
-	return {
-		totalCommits,
-		newCommits: recentCommits.length,
-	};
 }

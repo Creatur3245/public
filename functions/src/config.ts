@@ -11,6 +11,8 @@ export const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET!;
 export const POSTFINANCE_PAYMENTS_FILES_BUCKET = process.env.POSTFINANCE_PAYMENTS_FILES_BUCKET!;
 export const POSTFINANCE_FTP_RSA_PRIVATE_KEY_BASE64 = process.env.POSTFINANCE_FTP_RSA_PRIVATE_KEY_BASE64!;
 export const POSTFINANCE_FTP_HOST = process.env.POSTFINANCE_FTP_HOST!;
+// SHA-256 hex digest supplied out-of-band by the PostFinance SFTP administrator.
+export const POSTFINANCE_FTP_HOST_KEY_SHA256 = process.env.POSTFINANCE_FTP_HOST_KEY_SHA256;
 export const POSTFINANCE_FTP_PORT = process.env.POSTFINANCE_FTP_PORT!;
 export const POSTFINANCE_FTP_USER = process.env.POSTFINANCE_FTP_USER!;
 
