@@ -111,17 +111,23 @@ certification or authorization to deploy.
 
 ## Exact authorization-gate findings (2026-12-27)
 
-The static boundary check reports eight blockers. These are not waived by the emulator startup smoke test.
+The static boundary check reports eight blockers. These are not waived
+by the emulator startup smoke test.
 
-| Rule path | Current problem | Required decision before rule change |
-|---|---|---|
-| `/events/{eventId}` | Authenticated-only read/write | Decide whether events are globally readable to signed-in users; restrict writes to event owner/admin and immutable fields. |
-| `/events-users/{document=**}` | Authenticated-only read/write | Bind every record to `request.auth.uid` or an explicit event-membership relation; deny cross-user writes. |
-| `/recipients/{recipientId}` | Recipient can update whole document | Define client-editable profile/contact fields; protect owner, verification, payment and status fields. |
-| `/payments/{paymentId}` | Recipient can update whole payment document | Make amount, currency, provider reference, settlement and status server-owned; client writes should be denied except explicitly approved non-financial metadata. |
-| `/messages/{messageId}` | Recipient can update whole message document | Define sender/recipient membership and field allowlist; prevent changing sender, recipient, delivery and audit fields. |
-| `/surveys/{surveyId}` | Email-only authenticated update | Require a verified identity bound to the survey invitation and allow only response fields; preserve immutable survey identity and submission state. |
-| `/organisations/{organisationId}` | Every authenticated user can read every organisation | Decide which fields are public; require membership/role for private records and sensitive fields. |
-| `/users/{userId}/{document=**}` | User-path ownership exists but nested writes are broad | Keep `request.auth.uid == userId`; add per-collection schemas, allowed field diffs, immutable IDs and server-only protected fields. |
+| Rule path                         | Current problem                                        | Required decision before rule change                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/events/{eventId}`               | Authenticated-only read/write                          | Decide whether events are globally readable to signed-in users; restrict writes to event owner/admin and immutable fields.                                       |
+| `/events-users/{document=**}`     | Authenticated-only read/write                          | Bind every record to `request.auth.uid` or an explicit event-membership relation; deny cross-user writes.                                                        |
+| `/recipients/{recipientId}`       | Recipient can update whole document                    | Define client-editable profile/contact fields; protect owner, verification, payment and status fields.                                                           |
+| `/payments/{paymentId}`           | Recipient can update whole payment document            | Make amount, currency, provider reference, settlement and status server-owned; client writes should be denied except explicitly approved non-financial metadata. |
+| `/messages/{messageId}`           | Recipient can update whole message document            | Define sender/recipient membership and field allowlist; prevent changing sender, recipient, delivery and audit fields.                                           |
+| `/surveys/{surveyId}`             | Email-only authenticated update                        | Require a verified identity bound to the survey invitation and allow only response fields; preserve immutable survey identity and submission state.              |
+| `/organisations/{organisationId}` | Every authenticated user can read every organisation   | Decide which fields are public; require membership/role for private records and sensitive fields.                                                                |
+| `/users/{userId}/{document=**}`   | User-path ownership exists but nested writes are broad | Keep `request.auth.uid == userId`; add per-collection schemas, allowed field diffs, immutable IDs and server-only protected fields.                              |
 
-These are proposed boundaries, not silently assumed business rules. Product/data owners must confirm which event and organisation fields are public and which recipient/message/survey fields users may edit. Then add emulator rule tests for owner, non-owner, unauthenticated, admin, immutable-field mutation, malformed payload and cross-tenant access. Keep the current gate failing until those tests pass.
+These are proposed boundaries, not silently assumed business rules.
+Product/data owners must confirm which event and organisation fields are
+public and which recipient/message/survey fields users may edit. Then
+add emulator rule tests for owner, non-owner, unauthenticated, admin,
+immutable-field mutation, malformed payload and cross-tenant access.
+Keep the current gate failing until those tests pass.
