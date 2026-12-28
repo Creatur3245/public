@@ -10,7 +10,7 @@ export const POSTFINANCE_CAMT_NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:camt.0
  * and rejecting every parser diagnostic prevents recovery-mode parsing from
  * silently importing a partial transaction tree.
  */
-export function parsePostfinanceXml(xml: string): Document {
+export function parsePostfinanceXml(xml: string) {
 	const byteLength = Buffer.byteLength(xml, 'utf8');
 	if (byteLength === 0) {
 		throw new Error('PostFinance XML file is empty.');
