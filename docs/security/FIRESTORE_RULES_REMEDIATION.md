@@ -47,6 +47,10 @@ the app's intended write paths.
   Numeric `amount_chf` and `fees_chf` remain display-compatible
   projections; downstream reconciliation should use the exact settlement
   fields.
+- A succeeded Stripe charge without an expanded BalanceTransaction is
+  retained as `PENDING` with zero/unset settlement fields until a later
+  `charge.updated` event supplies settlement data. Failed charges without
+  settlement are stored without fabricated CHF values.
 - PostFinance validates currency precision with the same exponent
   policy, preserves exact minor units, and rejects non-CHF entries
   rather than labelling them CHF without FX evidence. It ignores debit
