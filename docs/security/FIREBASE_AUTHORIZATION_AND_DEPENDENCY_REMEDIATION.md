@@ -88,11 +88,27 @@ upgrade.
 
 ## Critical data exposure finding — Firebase Auth export
 
-A tracked `seed/auth_export/accounts.json` was found in the public repository. Its structure contains 92 account records with account identifiers, email fields, password hashes, salts, provider metadata and account timestamps. Record values are intentionally not reproduced in this document or in review comments.
+A tracked `seed/auth_export/accounts.json` was found in the public
+repository. Its structure contains 92 account records with account
+identifiers, email fields, password hashes, salts, provider metadata and
+account timestamps. Record values are intentionally not reproduced in
+this document or in review comments.
 
-- The account export has been deleted from this remediation branch and its path is now ignored.
-- This deletion does not remove the blob from prior commits, forks, caches, clones or GitHub's public history.
-- Treat the exported hashes/salts and account metadata as exposed. The project owner must determine whether the export is production-derived or synthetic, notify the responsible Firebase account owner/security contact, and rotate/revoke affected credentials or sessions where applicable. Password hashes cannot be revoked by deleting a file.
-- Review Git history, forks, CI artifacts, release archives, caches and external copies. If history rewriting is approved, coordinate it with all collaborators and understand that history rewriting does not retract already copied data.
-- Do not recommit the export. Store any necessary backup only in an approved encrypted secret/data store with access logging and retention controls.
-- The public-repository deletion and ignore rule are remediation steps, not proof that exposure response is complete.
+- The account export has been deleted from this remediation branch and
+  its path is now ignored.
+- This deletion does not remove the blob from prior commits, forks,
+  caches, clones or GitHub's public history.
+- Treat the exported hashes/salts and account metadata as exposed. The
+  project owner must determine whether the export is production-derived
+  or synthetic, notify the responsible Firebase account owner/security
+  contact, and rotate/revoke affected credentials or sessions where
+  applicable. Password hashes cannot be revoked by deleting a file.
+- Review Git history, forks, CI artifacts, release archives, caches and
+  external copies. If history rewriting is approved, coordinate it with
+  all collaborators and understand that history rewriting does not
+  retract already copied data.
+- Do not recommit the export. Store any necessary backup only in an
+  approved encrypted secret/data store with access logging and retention
+  controls.
+- The public-repository deletion and ignore rule are remediation steps,
+  not proof that exposure response is complete.

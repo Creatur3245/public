@@ -14,13 +14,13 @@ import {
 } from '../../../shared/src/types/contribution';
 import { Currency } from '../../../shared/src/types/currency';
 import { User, USER_FIRESTORE_PATH } from '../../../shared/src/types/user';
-import { parsePostfinanceAmount } from './postfinance-amount';
 import {
 	POSTFINANCE_FTP_HOST,
 	POSTFINANCE_FTP_PORT,
 	POSTFINANCE_FTP_RSA_PRIVATE_KEY_BASE64,
 	POSTFINANCE_FTP_USER,
 } from '../config';
+import { parsePostfinanceAmount } from './postfinance-amount';
 
 export class PostfinancePaymentsFileHandler {
 	private storageAdmin: StorageAdmin;
