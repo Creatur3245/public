@@ -11,12 +11,28 @@ import { STRIPE_API_READ_KEY, STRIPE_WEBHOOK_SECRET } from '../../../config';
  * stripe listen --forward-to http://127.0.0.1:5001/demo-social-income-local/europe-west6/stripeChargeHook
  */
 export default onRequest(async (request, response) => {
+	if (request.method !== 'POST') {
+		response.set('Allow', 'POST').status(405).send('Method Not Allowed');
+		return;
+	}
+	const signature = request.headers['stripe-signature'];
+	if (typeof signature !== 'string' || signature.trim().length === 0) {
+		response.status(400).send('Missing Stripe webhook signature.');
+		return;
+	}
+
 	const firestoreAdmin = new FirestoreAdmin();
 	const stripeEventHandler = new StripeEventHandler(STRIPE_API_READ_KEY, firestoreAdmin);
+	let event: ReturnType<typeof stripeEventHandler.constructWebhookEvent>;
+	try {
+		event = stripeEventHandler.constructWebhookEvent(request.rawBody, signature, STRIPE_WEBHOOK_SECRET);
+	} catch (error) {
+		logger.warn('Rejected Stripe webhook with invalid signature or payload.', error);
+		response.status(400).send('Invalid Stripe webhook signature or payload.');
+		return;
+	}
 
 	try {
-		const sig = request.headers['stripe-signature']!;
-		const event = stripeEventHandler.constructWebhookEvent(request.rawBody, sig, STRIPE_WEBHOOK_SECRET);
 		switch (event.type) {
 			case 'charge.succeeded':
 			// The charge.succeeded events do sometimes not contain the balance_transaction, so we need to listen to charge.updated event
@@ -31,9 +47,9 @@ export default onRequest(async (request, response) => {
 				logger.info(`Unhandled event type ${event.type}`);
 			}
 		}
-		response.send();
+		response.status(200).send();
 	} catch (error) {
 		logger.error(error);
-		response.status(500).send(`Webhook Error. Check the logs.`);
+		response.status(500).send('Webhook processing failed. Check the logs.');
 	}
 });
