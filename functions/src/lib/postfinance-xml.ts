@@ -3,6 +3,13 @@ import xmldom from '@xmldom/xmldom';
 export const POSTFINANCE_XML_MAX_BYTES = 10 * 1024 * 1024;
 export const POSTFINANCE_CAMT_NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:camt.054.001.08';
 
+export function assertPostfinanceXmlSize(byteLength: number): void {
+	if (!Number.isSafeInteger(byteLength) || byteLength <= 0) {
+		throw new Error('PostFinance XML byte length must be a positive safe integer.');
+	}
+	assertPostfinanceXmlSize(byteLength);
+}
+
 /**
  * Parse a bounded CAMT.054 document strictly.
  *
