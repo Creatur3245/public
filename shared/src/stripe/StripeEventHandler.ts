@@ -102,21 +102,26 @@ export class StripeEventHandler {
 		const plan = (charge.invoice as Stripe.Invoice)?.lines?.data[0]?.plan;
 		const monthlyInterval = plan?.interval === 'month' ? plan?.interval_count : plan?.interval === 'year' ? 12 : 0;
 		const balanceTransaction = charge.balance_transaction;
-		if (!balanceTransaction || typeof balanceTransaction === 'string') {
-			throw new Error(`Stripe charge ${charge.id} is missing its expanded balance transaction.`);
+		const hasSettlement = !!balanceTransaction && typeof balanceTransaction !== 'string';
+		if (!hasSettlement && charge.status === 'succeeded') {
+			throw new Error(`Succeeded Stripe charge ${charge.id} is missing its expanded balance transaction.`);
 		}
 		const chargeCurrency = charge.currency.toUpperCase();
-		const settlementCurrency = balanceTransaction.currency.toUpperCase();
-		if (settlementCurrency !== 'CHF') {
+		const settlementCurrency = hasSettlement ? balanceTransaction.currency.toUpperCase() : undefined;
+		if (settlementCurrency && settlementCurrency !== 'CHF') {
 			throw new Error(
 				`Stripe settlement currency ${settlementCurrency} is not CHF; explicit FX reconciliation is required.`,
 			);
 		}
 		const chargeExponent = currencyExponent(chargeCurrency);
-		const settlementExponent = currencyExponent(settlementCurrency);
+		const settlementExponent = settlementCurrency ? currencyExponent(settlementCurrency) : undefined;
 		const amountMajor = minorUnitsToMajor(charge.amount, chargeCurrency);
-		const settlementAmountMajor = minorUnitsToMajor(balanceTransaction.amount, settlementCurrency);
-		const settlementFeeMajor = minorUnitsToMajor(balanceTransaction.fee, settlementCurrency);
+		const settlementAmountMajor = hasSettlement
+			? minorUnitsToMajor(balanceTransaction.amount, settlementCurrency!)
+			: undefined;
+		const settlementFeeMajor = hasSettlement
+			? minorUnitsToMajor(balanceTransaction.fee, settlementCurrency!)
+			: undefined;
 		const contribution = {
 			source: ContributionSourceKey.STRIPE,
 			created: toFirebaseAdminTimestamp(DateTime.fromSeconds(charge.created)),
@@ -124,12 +129,16 @@ export class StripeEventHandler {
 			amount_minor_units: String(charge.amount),
 			currency_exponent: chargeExponent,
 			currency: chargeCurrency as Currency,
-			amount_chf: Number(settlementAmountMajor),
-			fees_chf: Number(settlementFeeMajor),
-			settlement_currency: settlementCurrency as Currency,
-			settlement_amount_minor_units: String(balanceTransaction.amount),
-			settlement_fee_minor_units: String(balanceTransaction.fee),
-			settlement_currency_exponent: settlementExponent,
+			amount_chf: settlementAmountMajor === undefined ? 0 : Number(settlementAmountMajor),
+			fees_chf: settlementFeeMajor === undefined ? 0 : Number(settlementFeeMajor),
+			...(settlementCurrency && settlementExponent !== undefined && balanceTransaction && typeof balanceTransaction !== 'string'
+				? {
+					settlement_currency: settlementCurrency as Currency,
+					settlement_amount_minor_units: String(balanceTransaction.amount),
+					settlement_fee_minor_units: String(balanceTransaction.fee),
+					settlement_currency_exponent: settlementExponent,
+				}
+				: {}),
 			monthly_interval: monthlyInterval,
 			reference_id: charge.id,
 			status: this.constructStatus(charge.status),
