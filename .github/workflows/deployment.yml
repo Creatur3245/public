@@ -11,12 +11,17 @@ on:
         description: The Firebase project to deploy to (social-income-staging|social-income-prod)
         type: string
         required: true
+      authorized:
+        description: Explicit human approval to perform a deployment; defaults to fail-closed.
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   deploy-admin:
     name: Deploy admin on Firebase
     runs-on: ubuntu-latest
-    if: inputs.component == 'admin'
+    if: inputs.authorized && inputs.component == 'admin'
     env:
       VITE_WEBSITE_BASE_URL: ${{ (inputs.project == 'social-income-prod' && 'https://socialincome.org') || 'https://staging.socialincome.org' }}
       VITE_ADMIN_ALGOLIA_APPLICATION_ID: ${{ secrets.REACT_APP_ADMIN_ALGOLIA_APPLICATION_ID }}
@@ -66,7 +71,7 @@ jobs:
   deploy-functions:
     name: Deploy functions on Firebase
     runs-on: ubuntu-latest
-    if: inputs.component == 'functions'
+    if: inputs.authorized && inputs.component == 'functions'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
@@ -99,7 +104,7 @@ jobs:
   deploy-rules:
     name: Deploy Firestore and Storage rules on Firebase
     runs-on: ubuntu-latest
-    if: inputs.component == 'rules'
+    if: inputs.authorized && inputs.component == 'rules'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
