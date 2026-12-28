@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          npm --workspace=@socialincome/functions run test:app -- --runInBand > artifacts/functions/tests.log 2>&1
+          npx --yes firebase-tools@16.0.1 emulators:exec --only firestore,storage,functions --project demo-social-income-local --config firebase.json "npm --workspace=@socialincome/functions run test:app -- --runInBand" > artifacts/functions/tests.log 2>&1
           result=$?
           set -e
           cat artifacts/functions/tests.log
