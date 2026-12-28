@@ -128,12 +128,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts/root artifacts/functions
+          npm install --package-lock-only --ignore-scripts --no-fund --save-dev --save-exact firebase-tools@16.0.1
           npm ci --ignore-scripts
           set +e
           npm audit fix --package-lock-only --ignore-scripts --no-fund
           echo ${PIPESTATUS[0]} > artifacts/root/fix-exit-code.txt
           npm audit --json > artifacts/root/npm-audit-after.json 2>&1
           echo ${PIPESTATUS[0]} > artifacts/root/audit-exit-code.txt
+          cp package.json artifacts/root/package.json
           cp package-lock.json artifacts/root/package-lock.json
       - name: Generate Functions lockfile remediation preview
         shell: bash
