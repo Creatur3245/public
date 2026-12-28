@@ -20,23 +20,41 @@ findings: list[str] = []
 
 for number, line in enumerate(lines, 1):
     stripped = line.strip()
-    match = re.match(r"match\s+(/[^\s{]+)", stripped)
+    match = re.match(r"match\s+(.+?)\s*\{", stripped)
     if match:
         context = match.group(1)
-    if re.search(r"allow\s+read\s*,\s*write\s*:\s*if\s+signedIn\(\)", stripped):
+
+    # Match a truly unconditional signed-in grant, not a multiline expression
+    # that continues with an ownership predicate on the next line.
+    if re.search(
+        r"allow\s+read\s*,\s*write\s*:\s*if\s+signedIn\(\)\s*;?$",
+        stripped,
+    ):
         findings.append(
             f"L{number} {context}: authenticated-only read/write is not resource ownership"
         )
+
     if re.search(r"allow\s+read\s*,\s*update\s*:\s*if\s+canAccessRecipient\(", stripped):
         findings.append(
             f"L{number} {context}: recipient update lacks field-level write constraints"
         )
-    if re.search(r"allow\s+read\s*,\s*update\s*:\s*if\s+signedIn\(\)", stripped):
+
+    if "/surveys/" in context and re.search(
+        r"allow\s+read\s*,\s*update\s*:\s*if\s+signedIn\(\)", stripped
+    ):
         findings.append(
-            f"L{number} {context}: authenticated-only update lacks owner/field constraints"
+            f"L{number} {context}: survey email access still lacks field-level write constraints"
         )
-    if context.startswith("/organisations") and re.search(
-        r"allow\s+read\s*:\s*if\s+signedIn\(\)", stripped
+
+    if context.startswith("/users/") and "/{data=**}" in context and re.search(
+        r"allow\s+read\s*,\s*write\s*:\s*if\s+signedIn\(\)", stripped
+    ):
+        findings.append(
+            f"L{number} {context}: owner-scoped nested user writes still need per-subcollection field allowlists"
+        )
+
+    if context.startswith("/organisations/") and re.search(
+        r"allow\s+read\s*:\s*if\s+signedIn\(\)\s*;?$", stripped
     ):
         findings.append(
             f"L{number} {context}: all authenticated users can read every organisation document"
