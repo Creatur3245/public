@@ -58,6 +58,18 @@ describe("ISO 4217 currency exponent policy", () => {
     expect(() => normalizeMajorAmount(1.2 as unknown as string, "USD")).toThrow(/decimal strings/);
   });
 
+  test("rejects negative major and minor amounts", () => {
+    expect(() => normalizeMajorAmount("-1.00", "USD")).toThrow(/non-negative/);
+    expect(() => minorUnitsToMajor("-1", "JPY")).toThrow(/non-negative/);
+    expect(() => majorToMinorUnits("-0.01", "USD")).toThrow(/non-negative/);
+  });
+
+  test("normalizes leading zeros without rounding", () => {
+    expect(normalizeMajorAmount("00012.3", "USD")).toBe("12.30");
+    expect(minorUnitsToMajor("0001234", "USD")).toBe("12.34");
+    expect(majorToMinorUnits("00012.34", "USD")).toBe("1234");
+  });
+
   test("rejects non-integer minor units and unsafe numeric amounts", () => {
     expect(() => minorUnitsToMajor("1.5", "USD")).toThrow(/integer/);
     expect(() => minorUnitsToMajor(Number.MAX_SAFE_INTEGER + 1, "USD")).toThrow(/safe integer/);
