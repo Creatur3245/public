@@ -42,28 +42,52 @@ jobs:
           result=$?
           set -e
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
-      - name: Install Functions dependencies
+      - name: Verify Functions workspace installation
         id: functions_install
+        if: steps.root_install.outputs.exit_code == '0'
         continue-on-error: true
-        working-directory: functions
         shell: bash
         run: |
           set +e
-          npm ci > ../artifacts/functions/install.log 2>&1
+          npm ls --workspace=@socialincome/functions --depth=0 > artifacts/functions/install.log 2>&1
           result=$?
           set -e
+          cat artifacts/functions/install.log
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
-      - name: Audit Functions dependencies
+      - name: Audit Functions workspace dependencies
         id: functions_audit
         if: steps.functions_install.outputs.exit_code == '0'
         continue-on-error: true
-        working-directory: functions
         shell: bash
         run: |
           set +e
-          npm audit --audit-level=high --json > ../artifacts/functions/npm-audit.json
+          npm audit --workspace=@socialincome/functions --audit-level=high --json > artifacts/functions/npm-audit.json
           result=$?
           set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Build Functions workspace
+        id: functions_build
+        if: steps.functions_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm run functions:build > artifacts/functions/build.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/functions/build.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Run Functions unit tests
+        id: functions_tests
+        if: steps.functions_install.outputs.exit_code == '0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          npm --workspace=@socialincome/functions run test:app -- --runInBand > artifacts/functions/tests.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/functions/tests.log
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
       - name: Firestore emulator startup smoke test (not rules certification)
         id: rules
@@ -103,6 +127,8 @@ jobs:
                 "${{ steps.root_audit.outputs.exit_code }}" != "0" ||
                 "${{ steps.functions_install.outputs.exit_code }}" != "0" ||
                 "${{ steps.functions_audit.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_build.outputs.exit_code }}" != "0" ||
+                "${{ steps.functions_tests.outputs.exit_code }}" != "0" ||
                 "${{ steps.rules.outputs.exit_code }}" != "0" ||
                 "${{ steps.rules_scope.outputs.exit_code }}" != "0" ]]; then
             echo "Firebase security audit failed or was incomplete. Inspect uploaded evidence."
