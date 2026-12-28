@@ -12,6 +12,7 @@ import {
 } from '../types/contribution';
 import { CountryCode } from '../types/country';
 import { bestGuessCurrency, Currency } from '../types/currency';
+import { currencyExponent, minorUnitsToMajor } from '../utils/currency-exponents';
 import { splitName, User, USER_FIRESTORE_PATH } from '../types/user';
 
 export class StripeEventHandler {
@@ -100,14 +101,35 @@ export class StripeEventHandler {
 	constructContribution = (charge: Stripe.Charge, checkoutMetadata: Stripe.Metadata | null): StripeContribution => {
 		const plan = (charge.invoice as Stripe.Invoice)?.lines?.data[0]?.plan;
 		const monthlyInterval = plan?.interval === 'month' ? plan?.interval_count : plan?.interval === 'year' ? 12 : 0;
-		const balanceTransaction = charge.balance_transaction as Stripe.BalanceTransaction;
+		const balanceTransaction = charge.balance_transaction;
+		if (!balanceTransaction || typeof balanceTransaction === 'string') {
+			throw new Error(`Stripe charge ${charge.id} is missing its expanded balance transaction.`);
+		}
+		const chargeCurrency = charge.currency.toUpperCase();
+		const settlementCurrency = balanceTransaction.currency.toUpperCase();
+		if (settlementCurrency !== 'CHF') {
+			throw new Error(
+				`Stripe settlement currency ${settlementCurrency} is not CHF; explicit FX reconciliation is required.`,
+			);
+		}
+		const chargeExponent = currencyExponent(chargeCurrency);
+		const settlementExponent = currencyExponent(settlementCurrency);
+		const amountMajor = minorUnitsToMajor(charge.amount, chargeCurrency);
+		const settlementAmountMajor = minorUnitsToMajor(balanceTransaction.amount, settlementCurrency);
+		const settlementFeeMajor = minorUnitsToMajor(balanceTransaction.fee, settlementCurrency);
 		const contribution = {
 			source: ContributionSourceKey.STRIPE,
 			created: toFirebaseAdminTimestamp(DateTime.fromSeconds(charge.created)),
-			amount: charge.amount / 100,
-			currency: charge.currency.toUpperCase() as Currency,
-			amount_chf: balanceTransaction?.amount ? balanceTransaction.amount / 100 : 0,
-			fees_chf: balanceTransaction?.fee ? balanceTransaction.fee / 100 : 0,
+			amount: Number(amountMajor),
+			amount_minor_units: String(charge.amount),
+			currency_exponent: chargeExponent,
+			currency: chargeCurrency as Currency,
+			amount_chf: Number(settlementAmountMajor),
+			fees_chf: Number(settlementFeeMajor),
+			settlement_currency: settlementCurrency as Currency,
+			settlement_amount_minor_units: String(balanceTransaction.amount),
+			settlement_fee_minor_units: String(balanceTransaction.fee),
+			settlement_currency_exponent: settlementExponent,
 			monthly_interval: monthlyInterval,
 			reference_id: charge.id,
 			status: this.constructStatus(charge.status),
