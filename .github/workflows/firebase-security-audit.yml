@@ -65,17 +65,28 @@ jobs:
           result=$?
           set -e
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
-      - name: Validate Firestore rules with emulator
+      - name: Firestore emulator startup smoke test (not rules certification)
         id: rules
         if: steps.root_install.outputs.exit_code == '0'
         continue-on-error: true
         shell: bash
         run: |
           set +e
-          npx firebase emulators:exec --only firestore --project demo-firestore-rules "node -e 'process.exit(0)'" > artifacts/firestore-emulator.log 2>&1
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-firestore-rules "node -e 'process.exit(0)'" > artifacts/firestore-emulator.log 2>&1
           result=$?
           set -e
           cat artifacts/firestore-emulator.log
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+      - name: Block broad authenticated Firestore grants
+        id: rules_scope
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python scripts/check_firebase_rule_boundaries.py > artifacts/firestore-rule-boundaries.log 2>&1
+          result=$?
+          set -e
+          cat artifacts/firestore-rule-boundaries.log
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
       - name: Upload audit and rules evidence
         if: always()
@@ -92,7 +103,8 @@ jobs:
                 "${{ steps.root_audit.outputs.exit_code }}" != "0" ||
                 "${{ steps.functions_install.outputs.exit_code }}" != "0" ||
                 "${{ steps.functions_audit.outputs.exit_code }}" != "0" ||
-                "${{ steps.rules.outputs.exit_code }}" != "0" ]]; then
+                "${{ steps.rules.outputs.exit_code }}" != "0" ||
+                "${{ steps.rules_scope.outputs.exit_code }}" != "0" ]]; then
             echo "Firebase security audit failed or was incomplete. Inspect uploaded evidence."
             exit 1
           fi
