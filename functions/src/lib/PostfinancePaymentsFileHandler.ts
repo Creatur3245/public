@@ -90,7 +90,7 @@ export class PostfinancePaymentsFileHandler {
 				for (let node of nodes) {
 					const transactionId = select('string(//ns:Refs/ns:EndToEndId)', node) as string;
 					const referenceId = select('string(//ns:RmtInf/ns:Strd/ns:CdtrRefInf/ns:Ref)', node) as string;
-					const direction = select('string(//ns:CdtDbtInd)', node) as string;
+					const direction = select('string(ancestor::ns:Ntry/ns:CdtDbtInd)', node) as string;
 					if (direction !== 'CRDT') {
 						console.info(`Skipped non-credit PostFinance entry ${transactionId || '<missing-id>'}.`);
 						continue;
