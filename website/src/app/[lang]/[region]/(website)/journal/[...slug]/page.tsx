@@ -1,14 +1,14 @@
 import StoryblokAuthorImage from '@/app/[lang]/[region]/(website)/journal/StoryblokAuthorImage';
+import { getStoryblokClient, hasStoryblokAccessToken } from '@/storyblok';
 import type { StoryblokArticle } from '@socialincome/shared/src/storyblok/journal';
 import { LanguageCode } from '@socialincome/shared/src/types/language';
 import { Translator } from '@socialincome/shared/src/utils/i18n';
 import { Badge, Typography } from '@socialincome/ui';
-import { hasStoryblokAccessToken, getStoryblokClient } from '@/storyblok';
 import { DateTime } from 'luxon';
 import { draftMode } from 'next/headers';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { ISbStory, ISbStoriesParams } from 'storyblok-js-client/src/interfaces';
+import { ISbStoriesParams, ISbStory } from 'storyblok-js-client/src/interfaces';
 import { render } from 'storyblok-rich-text-react-renderer';
 
 export const revalidate = 900;

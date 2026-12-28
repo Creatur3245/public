@@ -1,9 +1,9 @@
 import { DefaultPageProps } from '@/app/[lang]/[region]';
 import StoryblokAuthorImage from '@/app/[lang]/[region]/(website)/journal/StoryblokAuthorImage';
+import { getStoryblokClient, hasStoryblokAccessToken } from '@/storyblok';
 import { StoryblokArticle } from '@socialincome/shared/src/storyblok/journal';
 import { Translator } from '@socialincome/shared/src/utils/i18n';
 import { BaseContainer, Card, CardContent, Typography } from '@socialincome/ui';
-import { hasStoryblokAccessToken, getStoryblokClient } from '@/storyblok';
 import { DateTime } from 'luxon';
 import Image from 'next/image';
 import Link from 'next/link';
