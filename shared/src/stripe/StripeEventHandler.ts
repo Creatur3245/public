@@ -128,13 +128,16 @@ export class StripeEventHandler {
 			currency: chargeCurrency as Currency,
 			amount_chf: settlementAmountMajor === undefined ? 0 : Number(settlementAmountMajor),
 			fees_chf: settlementFeeMajor === undefined ? 0 : Number(settlementFeeMajor),
-			...(settlementCurrency && settlementExponent !== undefined && balanceTransaction && typeof balanceTransaction !== 'string'
+			...(settlementCurrency &&
+			settlementExponent !== undefined &&
+			balanceTransaction &&
+			typeof balanceTransaction !== 'string'
 				? {
-					settlement_currency: settlementCurrency as Currency,
-					settlement_amount_minor_units: String(balanceTransaction.amount),
-					settlement_fee_minor_units: String(balanceTransaction.fee),
-					settlement_currency_exponent: settlementExponent,
-				}
+						settlement_currency: settlementCurrency as Currency,
+						settlement_amount_minor_units: String(balanceTransaction.amount),
+						settlement_fee_minor_units: String(balanceTransaction.fee),
+						settlement_currency_exponent: settlementExponent,
+					}
 				: {}),
 			monthly_interval: monthlyInterval,
 			reference_id: charge.id,
