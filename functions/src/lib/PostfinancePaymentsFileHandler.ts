@@ -48,22 +48,30 @@ export class PostfinancePaymentsFileHandler {
 			username: POSTFINANCE_FTP_USER,
 			privateKey: atob(POSTFINANCE_FTP_RSA_PRIVATE_KEY_BASE64),
 		});
-		const sftpFiles = await sftp.list('/yellow-net-reports');
-		for (let file of sftpFiles) {
-			if (files.includes(file.name)) {
-				console.info(`Skipped copying file ${file.name} because it already exists in ${this.bucketName} bucket`);
-				continue;
-			}
+		try {
+			const sftpFiles = await sftp.list('/yellow-net-reports');
+			for (const file of sftpFiles) {
+				if (file.type !== '-' || !/^[A-Za-z0-9._-]+\.xml$/i.test(file.name)) {
+					console.warn(`Skipped non-regular or unsafe PostFinance filename: ${file.name}`);
+					continue;
+				}
+				if (files.includes(file.name)) {
+					console.info(`Skipped copying file ${file.name} because it already exists in ${this.bucketName} bucket`);
+					continue;
+				}
 
-			await withFile(async ({ path }) => {
-				await sftp.get(`/yellow-net-reports/${file.name}`, path);
-				await this.storageAdmin.uploadFile({
-					bucket: bucket,
-					sourceFilePath: path,
-					destinationFilePath: file.name,
+				await withFile(async ({ path }) => {
+					await sftp.get(`/yellow-net-reports/${file.name}`, path);
+					await this.storageAdmin.uploadFile({
+						bucket,
+						sourceFilePath: path,
+						destinationFilePath: file.name,
+					});
+					console.info(`Successfully copied ${file.name} to ${this.bucketName} bucket`);
 				});
-				console.info(`Successfully copied ${file.name} to ${this.bucketName} bucket`);
-			});
+			}
+		} finally {
+			await sftp.end();
 		}
 	}
 
@@ -71,89 +79,85 @@ export class PostfinancePaymentsFileHandler {
 	 * Processes a payment file from the payments files storage bucket
 	 * @param fileName The name of the file to process
 	 */
-	processPaymentFile(fileName: string) {
+	async processPaymentFile(fileName: string): Promise<void> {
 		if (!fileName.startsWith('camt.054_P_')) {
 			console.info(`Skipped processing ${fileName} because it does not contain relevant payment data`);
 			return;
 		}
 
-		this.storageAdmin.storage
-			.bucket(this.bucketName)
-			.file(fileName)
-			.download()
-			.then(async (data) => {
-				const xmlString = data[0].toString('utf8');
-				const xmlDoc = new xmldom.DOMParser().parseFromString(xmlString, 'text/xml');
-				const select = xpath.useNamespaces({ ns: 'urn:iso:std:iso:20022:tech:xsd:camt.054.001.08' });
-				const nodes = select(this.xmlSelectExpression, xmlDoc) as Node[];
+		const bucket = this.storageAdmin.storage.bucket(this.bucketName);
+		const [data] = await bucket.file(fileName).download();
+		const xmlString = data.toString('utf8');
+		const xmlDoc = new xmldom.DOMParser().parseFromString(xmlString, 'text/xml');
+		const select = xpath.useNamespaces({ ns: 'urn:iso:std:iso:20022:tech:xsd:camt.054.001.08' });
+		const nodes = select(this.xmlSelectExpression, xmlDoc) as Node[];
+		if (nodes.length === 0) {
+			throw new Error(`PostFinance file ${fileName} contains no transaction details.`);
+		}
 
-				for (let node of nodes) {
-					const transactionId = select('string(//ns:Refs/ns:EndToEndId)', node) as string;
-					const referenceId = select('string(//ns:RmtInf/ns:Strd/ns:CdtrRefInf/ns:Ref)', node) as string;
-					const direction = select('string(ancestor::ns:Ntry/ns:CdtDbtInd)', node) as string;
-					if (direction !== 'CRDT') {
-						console.info(`Skipped non-credit PostFinance entry ${transactionId || '<missing-id>'}.`);
-						continue;
-					}
-					if (!/^[A-Za-z0-9._:-]{1,128}$/.test(transactionId)) {
-						throw new Error('PostFinance transaction ID is missing or malformed.');
-					}
-					if (!/^\\d{27}$/.test(referenceId)) {
-						throw new Error('PostFinance creditor reference must be exactly 27 digits.');
-					}
-					const userReferenceId = Number(referenceId.slice(7, 20));
-					if (!Number.isSafeInteger(userReferenceId)) {
-						throw new Error('PostFinance user reference is not a safe integer.');
-					}
-					console.info(
-						`Processing credit transaction ${transactionId} with reference ${referenceId} for user ${userReferenceId}`,
-					);
+		for (const node of nodes) {
+			const transactionId = select('string(//ns:Refs/ns:EndToEndId)', node) as string;
+			const referenceId = select('string(//ns:RmtInf/ns:Strd/ns:CdtrRefInf/ns:Ref)', node) as string;
+			const direction = select('string(ancestor::ns:Ntry/ns:CdtDbtInd)', node) as string;
+			if (direction !== 'CRDT') {
+				console.info(`Skipped non-credit PostFinance entry ${transactionId || '<missing-id>'}.`);
+				continue;
+			}
+			if (!/^[A-Za-z0-9._:-]{1,128}$/.test(transactionId)) {
+				throw new Error('PostFinance transaction ID is missing or malformed.');
+			}
+			if (!/^\d{27}$/.test(referenceId)) {
+				throw new Error('PostFinance creditor reference must be exactly 27 digits.');
+			}
+			const userReferenceId = Number(referenceId.slice(7, 20));
+			if (!Number.isSafeInteger(userReferenceId)) {
+				throw new Error('PostFinance user reference is not a safe integer.');
+			}
 
-					const currency = (select('string(//ns:Amt/@Ccy)', node) as string).toUpperCase();
-					const amountText = select('string(//ns:Amt)', node) as string;
-					const normalized = parsePostfinanceAmount(amountText, currency);
-					const contribution: BankWireContribution = {
-						reference_id: referenceId,
-						transaction_id: transactionId,
-						monthly_interval: Number(referenceId.slice(20, 22)),
-						currency: normalized.currency as Currency,
-						amount: normalized.amountChf,
-						amount_chf: normalized.amountChf,
-						fees_chf: 0,
-						amount_minor_units: normalized.amountMinorUnits,
-						currency_exponent: normalized.currencyExponent,
-						settlement_currency: 'CHF',
-						settlement_amount_minor_units: normalized.amountMinorUnits,
-						settlement_fee_minor_units: '0',
-						settlement_currency_exponent: 2,
-						status: StatusKey.SUCCEEDED,
-						created: toFirebaseAdminTimestamp(DateTime.now()),
-						source: ContributionSourceKey.WIRE_TRANSFER,
-						raw_content: node.toString(),
-					};
+			const currency = (select('string(//ns:Amt/@Ccy)', node) as string).toUpperCase();
+			const amountText = select('string(//ns:Amt)', node) as string;
+			const normalized = parsePostfinanceAmount(amountText, currency);
+			const contribution: BankWireContribution = {
+				reference_id: referenceId,
+				transaction_id: transactionId,
+				monthly_interval: Number(referenceId.slice(20, 22)),
+				currency: normalized.currency as Currency,
+				amount: normalized.amountChf,
+				amount_chf: normalized.amountChf,
+				fees_chf: 0,
+				amount_minor_units: normalized.amountMinorUnits,
+				currency_exponent: normalized.currencyExponent,
+				settlement_currency: 'CHF',
+				settlement_amount_minor_units: normalized.amountMinorUnits,
+				settlement_fee_minor_units: '0',
+				settlement_currency_exponent: 2,
+				status: StatusKey.SUCCEEDED,
+				created: toFirebaseAdminTimestamp(DateTime.now()),
+				source: ContributionSourceKey.WIRE_TRANSFER,
+				raw_content: node.toString(),
+			};
 
-					const user = await this.firestoreAdmin.findFirst<User>(USER_FIRESTORE_PATH, (q) =>
-						q.where('payment_reference_id', '==', userReferenceId),
-					);
-					const contributionRef = user
-						? user.ref.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId)
-						: this.firestoreAdmin.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId);
-					try {
-						await contributionRef.create(contribution);
-					} catch (error) {
-						const code = (error as { code?: unknown })?.code;
-						if (code !== 6 && code !== '6' && code !== 'already-exists') {
-							throw error;
-						}
-						const existing = await contributionRef.get();
-						if (existing.get('raw_content') !== contribution.raw_content) {
-							throw new Error(
-								`Conflicting PostFinance transaction ID ${transactionId}; existing record was not overwritten.`,
-							);
-						}
-						console.info(`Skipped exact duplicate PostFinance transaction ${transactionId}.`);
-					}
+			const user = await this.firestoreAdmin.findFirst<User>(USER_FIRESTORE_PATH, (q) =>
+				q.where('payment_reference_id', '==', userReferenceId),
+			);
+			const contributionRef = user
+				? user.ref.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId)
+				: this.firestoreAdmin.collection(CONTRIBUTION_FIRESTORE_PATH).doc(transactionId);
+			try {
+				await contributionRef.create(contribution);
+			} catch (error) {
+				const code = (error as { code?: unknown })?.code;
+				if (code !== 6 && code !== '6' && code !== 'already-exists') {
+					throw error;
 				}
-			});
+				const existing = await contributionRef.get();
+				if (existing.get('raw_content') !== contribution.raw_content) {
+					throw new Error(
+						`Conflicting PostFinance transaction ID ${transactionId}; existing record was not overwritten.`,
+					);
+				}
+				console.info(`Skipped exact duplicate PostFinance transaction ${transactionId}.`);
+			}
+		}
 	}
 }
