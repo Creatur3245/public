@@ -107,6 +107,19 @@ describe('stripeWebhook', () => {
 		expect(() => stripeWebhook.constructContribution(nonChfCharge, null)).toThrow(/explicit FX reconciliation/);
 	});
 
+	test('succeeded charges without settlement remain pending until charge.updated supplies it', () => {
+		const unsettledCharge = {
+			...testCharge,
+			status: 'succeeded',
+			balance_transaction: null,
+		} as Stripe.Charge;
+		const contribution = stripeWebhook.constructContribution(unsettledCharge, null);
+		expect(contribution.status).toBe(StatusKey.PENDING);
+		expect(contribution.amount_chf).toBe(0);
+		expect(contribution.fees_chf).toBe(0);
+		expect(contribution.settlement_currency).toBeUndefined();
+	});
+
 	test('failed charges without settlement are stored without fabricated CHF amounts', () => {
 		const failedCharge = {
 			...testCharge,
