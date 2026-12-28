@@ -27,7 +27,7 @@ for number, line in enumerate(lines, 1):
     # Match a truly unconditional signed-in grant, not a multiline expression
     # that continues with an ownership predicate on the next line.
     if re.search(
-        r"allow\s+read\s*,\s*write\s*:\s*if\s+signedIn\(\)\s*;?$",
+        r"allow\s+read\s*,\s*write\s*:\s*if\s+signedIn\(\)\s*;\s*$",
         stripped,
     ):
         findings.append(
