@@ -18,7 +18,7 @@ export function parsePostfinanceXml(xml: string): Document {
 	if (byteLength > POSTFINANCE_XML_MAX_BYTES) {
 		throw new Error(`PostFinance XML exceeds the ${POSTFINANCE_XML_MAX_BYTES}-byte limit.`);
 	}
-	if (/<!DOCTYPE\\b|<!ENTITY\\b/i.test(xml)) {
+	if (/<!DOCTYPE\b|<!ENTITY\b/i.test(xml)) {
 		throw new Error('PostFinance XML must not contain DTD or entity declarations.');
 	}
 
