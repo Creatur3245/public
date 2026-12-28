@@ -39,3 +39,8 @@ tags
 
 recipients_app/android/app/src/main/google-services.json
 recipients_app/android/app/google-services.json
+
+# Firebase Auth exports can contain account identifiers, password hashes and salts.
+# Never commit account exports or other credential-bearing emulator data.
+seed/auth_export/accounts.json
+seed/auth_export/users.json
