@@ -42,3 +42,19 @@ recipients_app/android/app/google-services.json
 # Firebase Auth exports contain account identifiers and password-hash material.
 seed/auth_export/accounts.json
 seed/auth_export/users.json
+
+# Local environment files: commit only explicitly named sample templates.
+.env
+.env.*
+!**/.env.sample
+!**/.env.local.sample
+
+# Private credentials and key material.
+*.pem
+*.key
+serviceAccount*.json
+*service-account*.json
+
+# Firebase Auth exports may contain account identifiers and password hashes.
+seed/auth_export/accounts.json
+seed/auth_export/users.json
